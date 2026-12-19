@@ -5,5 +5,5 @@ Hourly output and capability for every CANDU unit at Bruce, Darlington and Picke
 
 - `python -m tracker.run` writes `data/tracker/latest.json` (last 7 days, hourly) and `data/tracker/monthly.json` (monthly totals since May 2019, the oldest public IESO month file).
 - Runs every hour in the same GitHub Actions job as the forecaster.
-- Capacity factor = output ÷ (reference rating × hours). The reference rating is the highest hourly capability IESO has reported for that unit since May 2019. We do not use output ÷ capability, because IESO reports capability as 0 when a unit is off, which hides outages.
+- Capacity factor = output ÷ (official net rating × hours). Official ratings are IAEA PRIS reference unit power per year, in `tracker/ratings.py` (sourced and dated; update once a year). The IESO maximum capability is kept as a cross-check and as a flagged fallback. We do not use output ÷ capability, because IESO reports capability as 0 when a unit is off, which hides outages.
 - Unit status ("offline", "reduced") is inferred from IESO numbers only. No reasons are guessed.

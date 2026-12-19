@@ -7,11 +7,13 @@ Writes (small files the website reads, committed to the repo):
 - data/tracker/monthly.json  monthly totals per unit since May 2019
 
 Definitions (shown on the page too):
-- Reference rating = the highest hourly capability IESO has reported for that unit
-  in all public data since May 2019. One number per unit. It is our stand-in for
-  the unit's full rating. It comes only from IESO data, not from a hand-typed table.
-  Caveat: if a unit was uprated (for example after a refurbishment), months before
-  the uprate look slightly lower than they really were.
+- Reference rating = the unit's official net rating for that year: IAEA PRIS
+  "reference unit power" (see tracker/ratings.py, sourced and dated). For years PRIS
+  has not published yet, the newest published value is reused (flagged).
+  Fallback, only for a unit not in that table: the highest hourly capability IESO
+  has reported for it since May 2019 (flagged).
+  We also keep that IESO maximum as a cross-check and flag units whose IESO
+  capability is more than 2% above the official rating (for example after an uprate).
 - Capacity factor   = output / (reference rating x hours)
 - Availability      = capability / (reference rating x hours)
 - Status now (inferred from IESO numbers, never from news):
@@ -27,6 +29,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from . import ieso_nuclear as src
+from . import ratings
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "tracker"
@@ -83,7 +86,7 @@ def build(today: date | None = None) -> tuple[dict, dict]:
         out = [0.0] * n
         cap = [0.0] * n
         hrs = [0] * n
-        ref = 0.0
+        ieso_max = 0.0
         for t, (o, c) in series[g].items():
             # Month in IESO's own clock (EST): the hour ENDING at t started at t-1h.
             k = (t - timedelta(hours=1)).astimezone(src.EST).strftime("%Y-%m")
@@ -93,21 +96,31 @@ def build(today: date | None = None) -> tuple[dict, dict]:
             out[i] += o
             cap[i] += c or 0.0
             hrs[i] += 1
-            ref = max(ref, c or 0.0)
-        refs_now[g] = ref
+            ieso_max = max(ieso_max, c or 0.0)
+        refs_now[g] = ieso_max
+        ref_list, basis_list = [], []
+        for k in month_keys:
+            mw, basis = ratings.rating(g, int(k[:4]))
+            if mw is None:
+                mw, basis = ieso_max, "ieso_max"
+            ref_list.append(r0(mw))
+            basis_list.append(basis)
         station, unit = src.unit_info(g)
         monthly_units.append({
             "id": g, "station": station, "unit": unit,
             "output_mwh": [r0(v) if h else None for v, h in zip(out, hrs)],
             "capability_mwh": [r0(v) if h else None for v, h in zip(cap, hrs)],
             "hours": hrs,
-            "ref_mw": r0(ref),
+            "ref_mw": ref_list,
+            "ref_basis": basis_list,
+            "ieso_max_capability_mw": r0(ieso_max),
         })
     monthly = {
         "generated_utc": iso(datetime.now(timezone.utc)),
         "months": month_keys,
         "note": "Months use Eastern Standard Time, as IESO does. The current month is partial.",
         "units": monthly_units,
+        "ratings_source": {"name": ratings.SOURCE, "url": ratings.SOURCE_URL, "retrieved": ratings.RETRIEVED},
     }
 
     # ---------------------------------------------------------------- hourly, last 7 days
@@ -122,7 +135,10 @@ def build(today: date | None = None) -> tuple[dict, dict]:
         c = [r0(s.get(t, (None, None))[1]) for t in times]
         if all(v is None for v in o):
             continue          # not in recent reports (for example, a retired unit)
-        ref = refs_now[g]
+        ieso_max = refs_now[g]
+        ref, basis = ratings.rating(g, last.astimezone(src.EST).year)
+        if ref is None:
+            ref, basis = ieso_max, "ieso_max"
         now_o, now_c = s.get(last, (None, None))
         if now_c is None:
             status = "no_data"
@@ -142,7 +158,10 @@ def build(today: date | None = None) -> tuple[dict, dict]:
             since = t - timedelta(hours=1)
         station, unit = src.unit_info(g)
         units.append({
-            "id": g, "station": station, "unit": unit, "ref_mw": r0(ref),
+            "id": g, "station": station, "unit": unit, "ref_mw": r0(ref), "ref_basis": basis,
+            "pris_name": ratings.RATINGS.get(g, (None,))[0],
+            "ieso_max_capability_mw": r0(ieso_max),
+            "ieso_above_rating": bool(basis != "ieso_max" and ieso_max > 1.02 * ref),
             "status": status, "status_since_utc": iso(since) if since else None,
             "status_whole_window": since == times[0] - timedelta(hours=1),
             "now_mw": r0(now_o), "now_cap_mw": r0(now_c),
@@ -155,6 +174,7 @@ def build(today: date | None = None) -> tuple[dict, dict]:
         "times": [iso(t) for t in times],
         "reduced_below": REDUCED_BELOW,
         "units": units,
+        "ratings_source": {"name": ratings.SOURCE, "url": ratings.SOURCE_URL, "retrieved": ratings.RETRIEVED},
     }
     return latest, monthly
 

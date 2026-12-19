@@ -16,12 +16,13 @@ const STATUS: Record<string, { label: string; color: string }> = {
 
 type Unit = {
   id: string; station: string; unit: number | null; ref_mw: number;
+  ref_basis: string; pris_name: string | null; ieso_max_capability_mw: number; ieso_above_rating: boolean;
   status: string; status_since_utc: string | null; status_whole_window: boolean;
   now_mw: number | null; now_cap_mw: number | null;
   output: (number | null)[]; capability: (number | null)[];
 };
 type MUnit = {
-  id: string; station: string; unit: number | null; ref_mw: number;
+  id: string; station: string; unit: number | null; ref_mw: number[];
   output_mwh: (number | null)[]; capability_mwh: (number | null)[]; hours: number[];
 };
 
@@ -70,7 +71,10 @@ async function load() {
   $("stamp").replaceChildren(
     el("span", `Latest hour in the data: ended ${fmtTime(latest.last_hour_end_utc)}`), el("br"),
     el("span", `Page data refreshed: ${fmtTime(latest.generated_utc)}`), el("br"),
-    el("span", "Source: IESO public reports. Times in Toronto local time."),
+    el("span", "Source: IESO public reports. Times in Toronto local time."), el("br"),
+    el("span", latest.units.some((u: Unit) => u.ref_basis === "official_carried")
+      ? `* Official ratings: IAEA PRIS, newest published year (2025) reused for ${new Date(latest.last_hour_end_utc).getUTCFullYear()}. Checked ${latest.ratings_source.retrieved}.`
+      : `Official ratings: IAEA PRIS. Checked ${latest.ratings_source.retrieved}.`),
   );
   const tabs = $("pick");
   ["All", ...byStation(latest.units).map(([s]) => s)].forEach((s) => {
@@ -116,10 +120,10 @@ function renderFleet() {
   const ref = sum(us.map((u) => u.ref_mw));
   const w = weekFactors(us);
   $("fleet").replaceChildren(
-    card("Nuclear now", fmtMW(now), `Out of ${fmtMW(ref)} if every unit ran at its reference rating`, C.Bruce),
+    card("Nuclear now", fmtMW(now), `Out of ${fmtMW(ref)} if every unit ran at its official rating`, C.Bruce),
     card("Units running", `${online} of ${us.length}`, "Units with capability above 0 in the latest hour"),
-    card("Capacity factor, last 7 days", pct(w.cf), "Output ÷ (reference rating × hours), whole fleet"),
-    card("Availability, last 7 days", pct(w.avail), "Capability ÷ (reference rating × hours), whole fleet"),
+    card("Capacity factor, last 7 days", pct(w.cf), "Output ÷ (official rating × hours), whole fleet"),
+    card("Availability, last 7 days", pct(w.avail), "Capability ÷ (official rating × hours), whole fleet"),
   );
 }
 
@@ -144,11 +148,17 @@ function renderStations() {
       let since = "";
       if (u.status_whole_window) since = "For at least the last 7 days";
       else if (u.status_since_utc) since = `Since ${fmtTime(u.status_since_utc)}`;
+      const rated = u.ref_basis === "ieso_max"
+        ? `Rating ${fmtMW(u.ref_mw)} (IESO max, no official figure)`
+        : `Official rating ${fmtMW(u.ref_mw)}${u.ref_basis === "official_carried" ? "*" : ""}`;
       c.append(
         el("div", unitName(u), "label"), big, label,
-        el("div", `Capability ${fmtMW(u.now_cap_mw)} · Reference ${fmtMW(u.ref_mw)}`, "sub"),
+        el("div", `Capability ${fmtMW(u.now_cap_mw)} · ${rated}`, "sub"),
         el("div", since, "sub"),
       );
+      if (u.ieso_above_rating) {
+        c.append(el("div", `IESO has reported capability up to ${fmtMW(u.ieso_max_capability_mw)}, above the official rating. Capacity factor can go over 100%.`, "sub"));
+      }
       c.setAttribute("aria-label", `${unitName(u)}: ${st.label}, ${fmtMW(u.now_mw)}. ${since}`);
       grid.append(c);
     }
@@ -234,9 +244,9 @@ function renderMonthly() {
   const cf = (list: MUnit[]) => months.map((_, i) => {
     let out = 0, ref = 0;
     for (const u of list) {
-      if (!u.hours[i] || !u.ref_mw) continue;
+      if (!u.hours[i] || !u.ref_mw[i]) continue;
       out += u.output_mwh[i] ?? 0;
-      ref += u.ref_mw * u.hours[i];
+      ref += u.ref_mw[i] * u.hours[i];
     }
     return ref ? (out / ref) * 100 : null;
   });
