@@ -44,20 +44,24 @@ jobs:
           path: .cache/forecaster
           key: forecaster-raw-${{ github.run_id }}
           restore-keys: forecaster-raw-
-      - uses: actions/cache/restore@v4
+      # Tracker: old IESO month files never change, so one cache per month is enough.
+      - id: month
+        run: echo "m=$(date -u +%Y%m)" >> "$GITHUB_OUTPUT"
+      - id: trkcache
+        uses: actions/cache/restore@v4
         with:
           path: .cache/tracker
-          key: tracker-raw-${{ steps.day.outputs.d }}
+          key: tracker-raw-${{ steps.month.outputs.m }}
           restore-keys: tracker-raw-
       # Nuclear tracker first: it is quick, and it still publishes if the forecaster fails.
       - name: Run nuclear tracker
         continue-on-error: true
         run: python -m tracker.run
       - uses: actions/cache/save@v4
-        if: always()
+        if: always() && steps.trkcache.outputs.cache-hit != 'true'
         with:
           path: .cache/tracker
-          key: tracker-raw-${{ steps.day.outputs.d }}
+          key: tracker-raw-${{ steps.month.outputs.m }}
       - name: Run forecaster
         run: |
           if [ "${{ inputs.retrain }}" = "true" ]; then
