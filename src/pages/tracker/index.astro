@@ -8,13 +8,23 @@ import Base from "../../layouts/Base.astro";
     <p class="lede" id="lede">Loading the latest data...</p>
 
     <div class="controls">
-      <label for="station">Show</label>
-      <select id="station">
-        <option value="All">All of Ontario</option>
-        <option value="Bruce">Bruce</option>
-        <option value="Darlington">Darlington</option>
-        <option value="Pickering">Pickering</option>
-      </select>
+      <div class="pick">
+        <label for="station">Station</label>
+        <select id="station">
+          <option value="All">All of Ontario</option>
+          <option value="Bruce">Bruce</option>
+          <option value="Darlington">Darlington</option>
+          <option value="Pickering">Pickering</option>
+        </select>
+      </div>
+      <div class="pick">
+        <label for="reactor">Reactor</label>
+        <div class="stepper">
+          <button class="btn step" id="prev" type="button" aria-label="Previous reactor">‹</button>
+          <select id="reactor"><option value="">All reactors</option></select>
+          <button class="btn step" id="next" type="button" aria-label="Next reactor">›</button>
+        </div>
+      </div>
       <div class="seg" role="group" aria-label="Time range">
         <button class="btn" data-range="week" aria-pressed="true">Last 7 days</button>
         <button class="btn" data-range="years" aria-pressed="false">Since 2019</button>
@@ -35,7 +45,7 @@ import Base from "../../layouts/Base.astro";
       <h2 id="dots-title">Reactors</h2>
       <div id="dots" class="dots"></div>
       <p class="key"><span><i class="dot on"></i>Running</span><span><i class="dot low"></i>Running below full power</span><span><i class="dot off"></i>Switched off</span></p>
-      <p class="detail" id="dot-detail" aria-live="polite">Tap a dot to see that reactor.</p>
+      <p class="detail">Tap a dot to look at that reactor. Tip: use the ‹ › buttons to step through them.</p>
     </section>
 
     <p class="stamp" id="stamp"></p>
@@ -84,7 +94,12 @@ import Base from "../../layouts/Base.astro";
   .trk .lede { font-size: 1.05rem; margin: 0 0 1.2rem; max-width: none; }
   .trk .lede strong { color: var(--link); }
   .controls { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-bottom: 0.75rem; }
-  .controls label { color: var(--neutral); font-size: 0.85rem; }
+  .controls { align-items: flex-end; }
+  .pick { display: flex; flex-direction: column; gap: 0.2rem; }
+  .controls label { color: var(--neutral); font-size: 0.75rem; }
+  .stepper { display: flex; gap: 0.3rem; }
+  .step { padding: 0.35rem 0.7rem; font-size: 1.1rem; line-height: 1; }
+  .step:disabled { opacity: 0.35; cursor: default; }
   .controls select { font: inherit; font-size: 0.95rem; padding: 0.45rem 0.6rem; border-radius: 6px;
                      border: 1px solid var(--line); background: var(--panel); color: var(--text); }
   .seg { display: flex; gap: 0.4rem; margin-left: auto; }
@@ -104,7 +119,7 @@ import Base from "../../layouts/Base.astro";
   .dots .grp > span { font-size: 0.75rem; color: var(--neutral); }
   .dots .row { display: flex; gap: 0.35rem; }
   .dots button { width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
-  .dots button[aria-pressed="true"] { border-color: var(--text); }
+  .dots button[aria-pressed="true"] { outline: 3px solid var(--text); outline-offset: 2px; }
   .dot { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%; margin-right: 0.35rem; vertical-align: middle; }
   .on { background: var(--ok); } .low { background: var(--warn); } .off { background: var(--off); }
   .key { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.75rem; color: var(--neutral); margin: 0.6rem 0 0.2rem; }

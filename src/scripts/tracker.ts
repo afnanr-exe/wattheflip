@@ -7,7 +7,7 @@ const ORDER = ["Bruce", "Darlington", "Pickering"];
 type Unit = {
   id: string; station: string; unit: number | null; ref_mw: number; ref_basis: string;
   status: string; status_since_utc: string | null; status_whole_window: boolean;
-  now_mw: number | null; now_cap_mw: number | null;
+  now_mw: number | null; now_cap_mw: number | null; ieso_above_rating?: boolean;
   output: (number | null)[]; capability: (number | null)[];
 };
 type MUnit = {
@@ -18,9 +18,9 @@ type MUnit = {
 let latest: any = null;
 let monthly: any = null;
 let station = "All";
+let reactor = "";            // unit id, or "" for all reactors in the station
 let range: "week" | "years" = "week";
 let chart: uPlot | null = null;
-let picked: string | null = null;
 
 const $ = (id: string) => document.getElementById(id)!;
 const el = (tag: string, text?: string, cls?: string) => {
@@ -29,18 +29,73 @@ const el = (tag: string, text?: string, cls?: string) => {
   if (cls) e.className = cls;
   return e;
 };
-const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const css = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const fmtTime = (t: number | string) =>
   new Date(t).toLocaleString("en-CA", { timeZone: TZ, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-const fmtDay = (t: number | string) =>
-  new Date(t).toLocaleString("en-CA", { timeZone: TZ, month: "short", day: "numeric" });
+const fmtDay = (t: number | string) => new Date(t).toLocaleString("en-CA", { timeZone: TZ, month: "short", day: "numeric" });
 const fmtMW = (v: number | null | undefined) => (v == null ? "n/a" : `${Math.round(v).toLocaleString("en-CA")} MW`);
-const pct = (v: number) => (Number.isFinite(v) ? `${Math.round(v * 100)}%` : "n/a");
+const pct = (v: number | null) => (v != null && Number.isFinite(v) ? `${Math.round(v * 100)}%` : "n/a");
 const sum = (a: (number | null)[]) => a.reduce<number>((s, v) => s + (v ?? 0), 0);
 const toSec = (s: string) => Date.parse(s) / 1000;
 const name = (u: { station: string; unit: number | null; id: string }) => (u.unit == null ? u.id : `${u.station} ${u.unit}`);
-const pickUnits = <T extends { station: string }>(us: T[]) => (station === "All" ? us : us.filter((u) => u.station === station));
-const place = () => (station === "All" ? "Ontario's nuclear reactors" : `${station}`);
+const slug = (u: Unit) => name(u).toLowerCase().replace(/\s+/g, "-");
+const running = (u: Unit) => u.status === "online" || u.status === "reduced";
+
+function ordered(): Unit[] {
+  const us = latest.units as Unit[];
+  const rank = (s: string) => (ORDER.includes(s) ? ORDER.indexOf(s) : 99);
+  return [...us].sort((a, b) => rank(a.station) - rank(b.station) || a.station.localeCompare(b.station) || (a.unit ?? 0) - (b.unit ?? 0));
+}
+const inStation = (): Unit[] => ordered().filter((u) => station === "All" || u.station === station);
+const selected = (): Unit[] => (reactor ? ordered().filter((u) => u.id === reactor) : inStation());
+
+function statusOf(u: Unit) {
+  if (u.status === "online") return { cls: "on", label: "Running" };
+  if (u.status === "reduced") return { cls: "low", label: "Running below full power" };
+  if (u.status === "offline") return { cls: "off", label: "Switched off" };
+  return { cls: "off", label: "No data this hour" };
+}
+
+// ---------------------------------------------------------------- state and controls
+
+function setSelection(st: string, re: string, push = true) {
+  station = st;
+  reactor = re;
+  const u = ordered().find((x) => x.id === re);
+  if (u) station = u.station;
+  ($("station") as HTMLSelectElement).value = station;
+  fillReactorSelect();
+  if (push) history.replaceState(null, "", u ? `#${slug(u)}` : station !== "All" ? `#${station.toLowerCase()}` : location.pathname);
+  render();
+}
+
+function fillReactorSelect() {
+  const sel = $("reactor") as HTMLSelectElement;
+  sel.replaceChildren(new Option(station === "All" ? "All reactors" : `All ${station} reactors`, ""));
+  let group: HTMLOptGroupElement | null = null;
+  for (const u of inStation()) {
+    if (station === "All" && group?.label !== u.station) { group = document.createElement("optgroup"); group.label = u.station; sel.append(group); }
+    const o = new Option(`${name(u)} · ${statusOf(u).label.toLowerCase()}`, u.id);
+    (station === "All" ? group! : sel).append(o);
+  }
+  sel.value = reactor;
+}
+
+function step(dir: 1 | -1) {
+  // Steps through every reactor in order (Bruce 1 ... Pickering 8), crossing stations.
+  const all = ordered();
+  const i = all.findIndex((u) => u.id === reactor);
+  const next = i < 0 ? (dir > 0 ? all[0] : all[all.length - 1]) : all[(i + dir + all.length) % all.length];
+  setSelection(next.station, next.id);
+}
+
+function fromHash() {
+  const h = decodeURIComponent(location.hash.slice(1)).toLowerCase();
+  const u = ordered().find((x) => slug(x) === h);
+  if (u) return setSelection(u.station, u.id, false);
+  const st = ORDER.find((s) => s.toLowerCase() === h);
+  setSelection(st ?? "All", "", false);
+}
 
 async function load() {
   try {
@@ -55,7 +110,10 @@ async function load() {
     $("lede").textContent = "No data yet. Check back in an hour.";
     return;
   }
-  $("station").addEventListener("change", (e) => { station = (e.target as HTMLSelectElement).value; picked = null; render(); });
+  $("station").addEventListener("change", (e) => setSelection((e.target as HTMLSelectElement).value, ""));
+  $("reactor").addEventListener("change", (e) => setSelection(station, (e.target as HTMLSelectElement).value));
+  $("prev").addEventListener("click", () => step(-1));
+  $("next").addEventListener("click", () => step(1));
   document.querySelectorAll<HTMLButtonElement>("[data-range]").forEach((b) =>
     b.addEventListener("click", () => {
       range = b.dataset.range as "week" | "years";
@@ -63,27 +121,12 @@ async function load() {
       renderChart();
     }));
   if (!monthly) (document.querySelector('[data-range="years"]') as HTMLElement).hidden = true;
+  addEventListener("hashchange", fromHash);
   $("stamp").textContent = `Latest hour ended ${fmtTime(latest.last_hour_end_utc)} · Updated every hour from IESO public data`;
-  render();
+  fromHash();
 }
 
-function render() {
-  const us = pickUnits(latest.units as Unit[]);
-  const now = sum(us.map((u) => u.now_mw));
-  const running = us.filter((u) => u.status === "online" || u.status === "reduced").length;
-  const share = gridShare(now);
-  const lede = $("lede");
-  lede.replaceChildren(
-    document.createTextNode(`Right now ${place()} ${station === "All" ? "are" : "is"} making `),
-    el("strong", fmtMW(now)),
-    document.createTextNode(share == null ? "" : `, about `),
-    ...(share == null ? [] : [el("strong", pct(share))]),
-    document.createTextNode(`${share == null ? "" : " of the power on Ontario's grid"}. ${running} of ${us.length} reactors are running.`),
-  );
-  renderStats(us);
-  renderDots();
-  renderChart();
-}
+// ---------------------------------------------------------------- page
 
 function gridShare(mw: number): number | null {
   const tot: (number | null)[] = latest.grid_total_mw ?? [];
@@ -91,39 +134,64 @@ function gridShare(mw: number): number | null {
   return last ? mw / last : null;
 }
 
-function renderStats(us: Unit[]) {
+function weekCF(us: Unit[]) {
   let out = 0, full = 0;
   for (const u of us) u.output.forEach((o) => { if (o != null) { out += o; full += u.ref_mw; } });
-  const now = sum(us.map((u) => u.now_mw));
-  const max = sum(us.map((u) => u.ref_mw));
-  const stat = (big: string, small: string) => { const d = el("div", undefined, "stat"); d.append(el("b", big), el("span", small)); return d; };
-  const running = us.filter((u) => u.status === "online" || u.status === "reduced").length;
-  const share = gridShare(now);
-  $("stats").replaceChildren(
-    stat(fmtMW(now), `making now, of ${fmtMW(max)} flat out`),
-    stat(share == null ? "n/a" : pct(share), "of Ontario's grid power now"),
-    stat(`${running} of ${us.length}`, "reactors running"),
-    stat(pct(full ? out / full : NaN), "capacity factor, last 7 days"),
-  );
+  return full ? out / full : null;
 }
 
-function statusOf(u: Unit) {
-  if (u.status === "online") return { cls: "on", label: "Running" };
-  if (u.status === "reduced") return { cls: "low", label: "Running below full power" };
-  if (u.status === "offline") return { cls: "off", label: "Switched off" };
-  return { cls: "off", label: "No data this hour" };
+function render() {
+  const us = selected();
+  const now = sum(us.map((u) => u.now_mw));
+  const max = sum(us.map((u) => u.ref_mw));
+  const share = gridShare(now);
+  const lede = $("lede");
+  const stat = (big: string, small: string) => { const d = el("div", undefined, "stat"); d.append(el("b", big), el("span", small)); return d; };
+
+  if (reactor && us.length === 1) {
+    const u = us[0], st = statusOf(u);
+    const since = u.status_whole_window ? "for at least the last 7 days" : u.status_since_utc ? `since ${fmtTime(u.status_since_utc)}` : "";
+    lede.replaceChildren(
+      el("strong", name(u)),
+      ...(running(u)
+        ? [document.createTextNode(" is making "), el("strong", fmtMW(u.now_mw)), document.createTextNode(` right now. ${st.label} ${since}.`)]
+        : [document.createTextNode(` is ${st.label.toLowerCase()} ${since}.`)]),
+    );
+    $("stats").replaceChildren(
+      stat(fmtMW(u.now_mw), `making now, of ${fmtMW(u.ref_mw)} flat out`),
+      stat(pct(u.ref_mw ? (u.now_mw ?? 0) / u.ref_mw : null), "of flat out, now"),
+      stat(st.label, since ? since.replace("for at least the last", "at least") : "status"),
+      stat(pct(weekCF([u])), "capacity factor, last 7 days"),
+    );
+  } else {
+    const n = us.filter(running).length;
+    const who = station === "All" ? "Ontario's nuclear reactors are" : `${station} is`;
+    lede.replaceChildren(
+      document.createTextNode(`Right now ${who} making `), el("strong", fmtMW(now)),
+      ...(share == null ? [] : [document.createTextNode(", about "), el("strong", pct(share)), document.createTextNode(" of the power on Ontario's grid")]),
+      document.createTextNode(`. ${n} of ${us.length} reactors are running.`),
+    );
+    $("stats").replaceChildren(
+      stat(fmtMW(now), `making now, of ${fmtMW(max)} flat out`),
+      stat(pct(share), "of Ontario's grid power now"),
+      stat(`${n} of ${us.length}`, "reactors running"),
+      stat(pct(weekCF(us)), "capacity factor, last 7 days"),
+    );
+  }
+  const all = ordered(), i = all.findIndex((u) => u.id === reactor);
+  ($("prev") as HTMLButtonElement).title = i > 0 ? name(all[i - 1]) : name(all[all.length - 1]);
+  ($("next") as HTMLButtonElement).title = i >= 0 ? name(all[(i + 1) % all.length]) : name(all[0]);
+  renderDots();
+  renderChart();
 }
 
 function renderDots() {
   const box = $("dots");
   box.replaceChildren();
-  const all = latest.units as Unit[];
-  const stations = [...ORDER, ...new Set(all.map((u) => u.station).filter((s) => !ORDER.includes(s)))]
-    .filter((s) => station === "All" || s === station);
-  $("dots-title").textContent = station === "All" ? "Reactors" : `${station} reactors`;
-  for (const s of stations) {
-    const us = all.filter((u) => u.station === s).sort((a, b) => (a.unit ?? 0) - (b.unit ?? 0));
-    if (!us.length) continue;
+  $("dots-title").textContent = station === "All" ? "All reactors" : `${station} reactors`;
+  const groups = [...new Set(inStation().map((u) => u.station))];
+  for (const s of groups) {
+    const us = inStation().filter((u) => u.station === s);
     const g = el("div", undefined, "grp");
     const row = el("div", undefined, "row");
     for (const u of us) {
@@ -131,28 +199,22 @@ function renderDots() {
       const b = el("button", undefined, st.cls) as HTMLButtonElement;
       b.type = "button";
       b.setAttribute("aria-label", `${name(u)}: ${st.label}`);
-      b.title = `${name(u)}: ${st.label}`;
-      b.setAttribute("aria-pressed", String(picked === u.id));
-      b.addEventListener("click", () => { picked = u.id; renderDots(); });
+      b.title = `${name(u)}: ${st.label}, ${fmtMW(u.now_mw)}`;
+      b.setAttribute("aria-pressed", String(reactor === u.id));
+      b.addEventListener("click", () => setSelection(u.station, reactor === u.id ? "" : u.id));
       row.append(b);
     }
-    const mw = sum(us.map((u) => u.now_mw)), mx = sum(us.map((u) => u.ref_mw));
-    g.append(el("span", `${s} · ${fmtMW(mw)} of ${fmtMW(mx)}`), row);
+    g.append(el("span", `${s} · ${fmtMW(sum(us.map((u) => u.now_mw)))} of ${fmtMW(sum(us.map((u) => u.ref_mw)))}`), row);
     box.append(g);
   }
-  const u = all.find((x) => x.id === picked);
-  const d = $("dot-detail");
-  if (!u) { d.textContent = "Tap a dot to see that reactor."; return; }
-  const st = statusOf(u);
-  const since = u.status_whole_window ? "for at least 7 days" : u.status_since_utc ? `since ${fmtTime(u.status_since_utc)}` : "";
-  d.textContent = `${name(u)}: ${st.label} ${since}. Making ${fmtMW(u.now_mw)} of ${fmtMW(u.ref_mw)} flat out.`;
 }
 
 // ---------------------------------------------------------------- chart
 
-function series(): { xs: number[]; out: (number | null)[]; full: (number | null)[]; monthly: boolean } {
+function series() {
+  const ids = new Set(selected().map((u) => u.id));
   if (range === "week" || !monthly) {
-    const us = pickUnits(latest.units as Unit[]);
+    const us = selected();
     const times: string[] = latest.times;
     return {
       xs: times.map(toSec),
@@ -162,17 +224,16 @@ function series(): { xs: number[]; out: (number | null)[]; full: (number | null)
     };
   }
   const months: string[] = monthly.months;
-  const us = pickUnits(monthly.units as MUnit[]);
+  // Station view includes units no longer in hourly reports (e.g. retired Pickering 1 and 4).
+  const us = (monthly.units as MUnit[]).filter((u) => (reactor ? ids.has(u.id) : station === "All" || u.station === station));
   const out: (number | null)[] = [], full: (number | null)[] = [];
   months.forEach((_, i) => {
     let mwh = 0, ref = 0, hrs = 0;
     for (const u of us) {
       if (!u.hours[i]) continue;
-      mwh += u.output_mwh[i] ?? 0;
-      ref += u.ref_mw[i];
-      hrs = Math.max(hrs, u.hours[i]);
+      mwh += u.output_mwh[i] ?? 0; ref += u.ref_mw[i]; hrs = Math.max(hrs, u.hours[i]);
     }
-    out.push(hrs ? mwh / hrs : null);     // average MW over the month
+    out.push(hrs ? mwh / hrs : null);
     full.push(hrs ? ref : null);
   });
   return { xs: months.map((m) => Date.UTC(+m.slice(0, 4), +m.slice(5) - 1, 15) / 1000), out, full, monthly: true };
@@ -183,31 +244,29 @@ function renderChart() {
   const d = series();
   const w = Math.max(280, $("chart").clientWidth);
   const small = w < 520;
-  const axisCol = css("--neutral"), grid = css("--line"), text = css("--text");
-  const accent = css("--accent"), gold = css("--main");
   const fmtX = d.monthly
     ? (t: number) => new Date(t * 1000).toLocaleString("en-CA", { timeZone: "UTC", year: "numeric" })
     : (t: number) => fmtDay(t * 1000);
-  const base = { stroke: axisCol, grid: { stroke: grid, width: 1 }, ticks: { show: false }, font: "11px Space Mono" };
+  const base = { stroke: css("--neutral"), grid: { stroke: css("--line"), width: 1 }, ticks: { show: false }, font: "11px Space Mono" };
+  const step = reactor ? 200 : 1000;
   chart = new uPlot({
     width: w, height: small ? 240 : 320,
     legend: { show: false },
     cursor: { points: { size: 7 }, drag: { x: false, y: false } },
-    scales: { x: { time: true }, y: { range: (_u, _lo, hi) => [0, Math.ceil((hi * 1.08) / 1000) * 1000] } },
+    scales: { x: { time: true }, y: { range: (_u, _lo, hi) => [0, Math.max(step, Math.ceil((hi * 1.08) / step) * step)] } },
     axes: [
-      { ...base, space: small ? 60 : 80, incrs: d.monthly ? [86400 * 365] : [86400], values: (_u, ts) => ts.map(fmtX) },
+      { ...base, space: small ? 60 : 80, incrs: d.monthly ? [86400 * 365, 86400 * 730, 86400 * 1095] : [86400, 86400 * 2], values: (_u, ts) => ts.map(fmtX) },
       { ...base, size: small ? 48 : 60, values: (_u, vs) => vs.map((v) => (v >= 1000 ? `${v / 1000}k` : `${v}`)) },
     ],
     series: [
       {},
-      { label: "Power made", stroke: accent, width: 2, fill: gold + "66" },
-      { label: "Flat out", stroke: text, width: 1.5, dash: [6, 5] },
+      { label: "Power made", stroke: css("--accent"), width: 2, fill: css("--main") + "66" },
+      { label: "Flat out", stroke: css("--text"), width: 1.5, dash: [6, 5] },
     ],
     hooks: {
       setCursor: [(u) => {
         const i = u.cursor.idx;
-        const cap = document.querySelector(".chart-card .legend") as HTMLElement;
-        if (i == null || d.out[i] == null) { cap.dataset.read = ""; showReadout(null); return; }
+        if (i == null || d.out[i] == null) return showReadout(null);
         const when = d.monthly
           ? new Date(d.xs[i] * 1000).toLocaleString("en-CA", { timeZone: "UTC", month: "long", year: "numeric" }) + " (average)"
           : fmtTime(d.xs[i] * 1000);
@@ -215,6 +274,7 @@ function renderChart() {
       }],
     },
   }, [d.xs, d.out, d.full] as uPlot.AlignedData, $("chart"));
+  showReadout(null);
 }
 
 function showReadout(text: string | null) {
@@ -233,4 +293,4 @@ let t = 0;
 addEventListener("resize", () => { clearTimeout(t); t = window.setTimeout(() => latest && renderChart(), 200); });
 addEventListener("themechange", () => latest && renderChart());
 
-load().then(() => showReadout(null));
+load();

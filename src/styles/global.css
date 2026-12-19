@@ -99,3 +99,8 @@ summary { cursor: pointer; }
 
 .theme { font: inherit; font-size: 0.8rem; background: transparent; color: var(--text); border: 1px solid var(--line);
          border-radius: 999px; padding: 0.2rem 0.7rem; cursor: pointer; }
+
+@media (max-width: 34rem) {
+  .top nav { gap: 0.9rem; }
+  .top .soon { display: none; }   /* keep the phone header to one line */
+}
