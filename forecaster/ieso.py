@@ -27,18 +27,22 @@ EST = timezone(timedelta(hours=config.IESO_UTC_OFFSET_HOURS))
 UA = {"User-Agent": "wattheflip-forecaster (educational, non-commercial)"}
 
 
-def _get(url: str, retries: int = 4) -> requests.Response:
+def _get(url: str, retries: int = 8) -> requests.Response:
+    """Download with retries. Slow or flaky connections often get cut off halfway
+    ("connection reset"), so wait a bit longer each time and try again."""
     for i in range(retries):
         try:
-            r = requests.get(url, headers=UA, timeout=60)
+            r = requests.get(url, headers=UA, timeout=(20, 180))
             if r.status_code == 404:
                 return r
             r.raise_for_status()
             return r
-        except requests.RequestException:
+        except requests.RequestException as e:
             if i == retries - 1:
                 raise
-            time.sleep(2 ** i * 3)
+            wait = min(5 * (i + 1), 30)
+            print(f"IESO download cut off ({e.__class__.__name__}), retry {i + 1} in {wait}s: {url.rsplit('/', 1)[-1]}")
+            time.sleep(wait)
     raise RuntimeError("unreachable")
 
 
@@ -105,7 +109,10 @@ def month_actuals(year: int, month: int, refresh: bool = False) -> pd.DataFrame:
         r = _get(f"{config.IESO}/GenOutputCapabilityMonth/{name}")
         if r.status_code == 404:
             return pd.DataFrame()
-        path.write_text(r.text)
+        tmp = path.with_suffix(".part")          # only keep complete files
+        tmp.write_text(r.text)
+        tmp.replace(path)
+        print(f"IESO {name} saved")
     return _parse_month_csv(_dedupe_capacity_rows(path.read_text()))
 
 
