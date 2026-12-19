@@ -1,55 +1,139 @@
 ---
 import Base from "../../layouts/Base.astro";
 ---
-<Base title="Ontario Nuclear Tracker" description="Hourly output and capability for every CANDU unit at Bruce, Darlington and Pickering, from IESO public data." current="tracker">
-  <p class="muted" style="margin:0">Data / Nuclear Tracker <span class="badge">not yet expert reviewed</span></p>
-  <h1>Ontario Nuclear Tracker</h1>
-  <p>How much power each of Ontario's nuclear units is making, every hour, from the IESO's public reports. Ontario's three nuclear stations, Bruce, Darlington and Pickering, all use CANDU reactors. Basically, CANDU is a Canadian reactor design that runs on natural uranium and uses heavy water to slow neutrons down.</p>
-  <p class="muted" id="stamp">Loading data...</p>
+<Base title="Ontario Nuclear Tracker" description="How much power Ontario's nuclear reactors are making, every hour, from IESO public data." current="tracker">
+  <div class="trk">
+    <p class="crumb">Nuclear Tracker <span class="badge">not yet expert reviewed</span></p>
+    <h1>Ontario's nuclear power, right now</h1>
+    <p class="lede" id="lede">Loading the latest data...</p>
 
-  <div class="cards" id="fleet" aria-live="polite"></div>
+    <div class="controls">
+      <div class="pick">
+        <label for="station">Station</label>
+        <select id="station">
+          <option value="All">All of Ontario</option>
+          <option value="Bruce">Bruce</option>
+          <option value="Darlington">Darlington</option>
+          <option value="Pickering">Pickering</option>
+        </select>
+      </div>
+      <div class="pick">
+        <label for="reactor">Reactor</label>
+        <div class="stepper">
+          <button class="btn step" id="prev" type="button" aria-label="Previous reactor">‹</button>
+          <select id="reactor"><option value="">All reactors</option></select>
+          <button class="btn step" id="next" type="button" aria-label="Next reactor">›</button>
+        </div>
+      </div>
+      <div class="seg" role="group" aria-label="Time range">
+        <button class="btn" data-range="week" aria-pressed="true">Last 7 days</button>
+        <button class="btn" data-range="years" aria-pressed="false">Since 2019</button>
+      </div>
+    </div>
 
-  <div id="stations"></div>
+    <figure class="chart-card">
+      <div id="chart" style="width:100%"></div>
+      <figcaption class="legend">
+        <span><i class="sw out"></i>Power made</span>
+        <span><i class="sw full"></i>If every reactor ran flat out</span>
+      </figcaption>
+    </figure>
 
-  <h2>Last 7 days</h2>
-  <p class="muted">Solid line = output. Dashed line = capability. Basically, capability is how much the units could make that hour, as the operator reported it to the IESO. Hover or tap the chart to read the numbers.</p>
-  <div class="tabs" role="group" aria-label="Choose what to chart" id="pick"></div>
-  <div id="week-chart" style="width:100%"></div>
-  <details>
-    <summary>Show this chart as a table</summary>
-    <div class="table-wrap"><table id="week-table"></table></div>
-  </details>
+    <div class="stats" id="stats" aria-live="polite"></div>
 
-  <h2>Capacity factor by month, since May 2019</h2>
-  <p class="muted">May 2019 is the oldest month the IESO keeps public. The current month is partial. Units that are shut down for refurbishment count as 0, so a station's number drops while a unit is being rebuilt.</p>
-  <div id="month-chart" style="width:100%"></div>
-  <details>
-    <summary>Show this chart as a table</summary>
-    <div class="table-wrap"><table id="month-table"></table></div>
-  </details>
+    <section class="reactors">
+      <h2 id="dots-title">Reactors</h2>
+      <div id="dots" class="dots"></div>
+      <p class="key"><span><i class="dot on"></i>Running</span><span><i class="dot low"></i>Running below full power</span><span><i class="dot off"></i>Switched off</span></p>
+      <p class="detail">Tap a dot to look at that reactor. Tip: use the ‹ › buttons to step through them.</p>
+    </section>
 
-  <h2>How to read this page</h2>
-  <ul>
-    <li><strong>MW</strong> (megawatt): basically, how much power is coming out right now. In the IESO data, one unit here is about 500 to 900 MW, depending on the station.</li>
-    <li><strong>Capability</strong>: the most a unit can make that hour, as reported to the IESO. When a unit is shut down, the IESO shows its capability as 0.</li>
-    <li><strong>Official rating</strong>: the unit's net rating for that year, from the IAEA's Power Reactor Information System (PRIS), called "reference unit power". Basically, the power the unit is rated to send to the grid after it powers its own equipment. PRIS publishes one value per year. It has not published 2026 yet, so for 2026 we reuse the 2025 value.</li>
-    <li><strong>Capacity factor</strong> = output ÷ (official rating × hours). Basically, how much the unit made compared with running flat out the whole time. This is the usual definition, and the one the IAEA uses.</li>
-    <li><strong>Availability</strong> = capability ÷ (official rating × hours). Basically, how much of the time the unit was able to run.</li>
-    <li><strong>Why not output ÷ capability?</strong> Because capability drops to 0 when a unit is off. Then output ÷ capability stays near 100% and hides the outage.</li>
-  </ul>
+    <p class="stamp" id="stamp"></p>
 
-  <h2>Limits and methods</h2>
-  <ul>
-    <li><strong>Status is inferred.</strong> "Offline (inferred)" means the IESO reported 0 capability for that hour. "Reduced" means capability was under 90% of the official rating. We do not know the reason (planned outage, refurbishment, repair or something else). For the reason, check the operator: <a href="https://www.opg.com/">Ontario Power Generation</a> (Darlington, Pickering), <a href="https://www.brucepower.com/">Bruce Power</a> (Bruce), or the regulator, the <a href="https://www.cnsc-ccsn.gc.ca/eng/reactors/power-plants/">CNSC</a>.</li>
-    <li><strong>Output can go a little over 100%.</strong> Output and capability are reported separately, so they do not always match exactly.</li>
-    <li><strong>Ratings can lag.</strong> After an uprate or a refurbishment, IESO may report a higher capability before PRIS updates the official rating. We flag any unit whose IESO capability is more than 2% above its official rating. Its capacity factor can then go over 100%.</li>
-    <li><strong>Times.</strong> The IESO reports in Eastern Standard Time all year, by "hour ending". This page shows Toronto local time. Months follow the IESO's Eastern Standard Time clock.</li>
-    <li><strong>Updates.</strong> An automatic job reads the IESO files every hour. The IESO may revise recent numbers, so the last few days can change a little.</li>
-    <li><strong>Retired units.</strong> Pickering units 1 and 4 appear in the monthly history while they were in the IESO reports.</li>
-    <li><strong>Educational only.</strong> This is not an official IESO, OPG or Bruce Power page, and not a safety, operating or trading tool.</li>
-  </ul>
-  <p class="muted">Sources: <a href="https://reports-public.ieso.ca/public/GenOutputCapability/">IESO Generator Output and Capability report</a> (hourly, daily files) and <a href="https://reports-public.ieso.ca/public/GenOutputCapabilityMonth/">IESO Generator Output and Capability Month report</a> (monthly files since May 2019). Official ratings: <a href="https://pris.iaea.org/PRIS/home.aspx">IAEA PRIS</a>, read through the <a href="https://world-nuclear.org/nuclear-reactor-database/details/DARLINGTON-1">World Nuclear Association reactor database</a>, which republishes PRIS data (checked 2026-12-19). Data downloads: <a href="/data/tracker/latest.json">latest.json</a>, <a href="/data/tracker/monthly.json">monthly.json</a>. Code: <a href="https://github.com/afnanr-exe/wattheflip">github.com/afnanr-exe/wattheflip</a>.</p>
+    <section class="more">
+      <details>
+        <summary>What am I looking at?</summary>
+        <p>Ontario has three nuclear stations: Bruce, Darlington and Pickering. Each has several reactors, all of the CANDU type. Basically, CANDU is a Canadian design that runs on natural uranium.</p>
+        <p>The chart shows how much electricity they sent to the grid, in megawatts (MW). Basically, MW is how much power is flowing at that moment. The dashed line is the most they could make if every reactor ran flat out.</p>
+      </details>
+      <details>
+        <summary>Why are some reactors off?</summary>
+        <p>Reactors are switched off for planned maintenance, for refurbishment (a rebuild that adds decades of life), for repairs, or for retirement. This page only sees the numbers, not the reason, so we label a reactor "switched off" without guessing why.</p>
+        <p>For the reason, check the operator: <a href="https://www.opg.com/">Ontario Power Generation</a> (Darlington, Pickering) or <a href="https://www.brucepower.com/">Bruce Power</a> (Bruce), or the regulator, the <a href="https://www.cnsc-ccsn.gc.ca/eng/reactors/power-plants/">CNSC</a>.</p>
+      </details>
+      <details>
+        <summary>How the numbers are worked out</summary>
+        <ul>
+          <li><strong>Power made</strong>: hourly output each reactor reported to the IESO, Ontario's grid operator.</li>
+          <li><strong>Flat out</strong>: each reactor's official net rating, from the IAEA's reactor database (PRIS). PRIS has not published 2026 yet, so 2025 ratings are used for 2026.</li>
+          <li><strong>Capacity factor</strong> = power made ÷ flat out, over the period. Basically, how hard the fleet worked compared with its maximum. Reactors that are switched off count as 0.</li>
+          <li><strong>Share of Ontario's grid power</strong> = nuclear output ÷ output of every generator on the IESO grid, same hour. It leaves out rooftop solar and other small generators on local wires, so the real share of all power used is a bit lower.</li>
+          <li><strong>Running below full power</strong>: the reactor's available capacity was under 90% of its rating that hour.</li>
+          <li><strong>Since 2019</strong> shows the monthly average. May 2019 is the oldest month the IESO keeps public. The latest month is partial.</li>
+          <li>A few reactors (Bruce 3, Pickering 5 and 7) have reported a bit more than their official rating, so their numbers can go slightly over 100%.</li>
+          <li>Times are Toronto local time. The IESO reports in Eastern Standard Time all year. It may revise recent hours a little.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Sources and data</summary>
+        <ul>
+          <li><a href="https://reports-public.ieso.ca/public/GenOutputCapability/">IESO Generator Output and Capability</a> (hourly) and <a href="https://reports-public.ieso.ca/public/GenOutputCapabilityMonth/">monthly files</a>.</li>
+          <li>Ratings: <a href="https://pris.iaea.org/PRIS/home.aspx">IAEA PRIS</a>, read through the <a href="https://world-nuclear.org/nuclear-reactor-database/details/DARLINGTON-1">World Nuclear Association reactor database</a>, checked 2026-12-19.</li>
+          <li>Raw data: <a href="/data/tracker/latest.json">latest.json</a>, <a href="/data/tracker/monthly.json">monthly.json</a>. Code: <a href="https://github.com/afnanr-exe/wattheflip">GitHub</a>.</li>
+          <li>Educational only. Not an official IESO, OPG or Bruce Power page, and not a safety, operating or trading tool.</li>
+        </ul>
+      </details>
+    </section>
+  </div>
 </Base>
+
+<style is:global>
+  .trk { max-width: 56rem; margin: 0 auto; }
+  .trk .crumb { color: var(--neutral); font-size: 0.8rem; margin: 0; }
+  .trk h1 { margin: 0.3rem 0 0.4rem; }
+  .trk .lede { font-size: 1.05rem; margin: 0 0 1.2rem; max-width: none; }
+  .trk .lede strong { color: var(--link); }
+  .controls { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-bottom: 0.75rem; }
+  .controls { align-items: flex-end; }
+  .pick { display: flex; flex-direction: column; gap: 0.2rem; }
+  .controls label { color: var(--neutral); font-size: 0.75rem; }
+  .stepper { display: flex; gap: 0.3rem; }
+  .step { padding: 0.35rem 0.7rem; font-size: 1.1rem; line-height: 1; }
+  .step:disabled { opacity: 0.35; cursor: default; }
+  .controls select { font: inherit; font-size: 0.95rem; padding: 0.45rem 0.6rem; border-radius: 6px;
+                     border: 1px solid var(--line); background: var(--panel); color: var(--text); }
+  .seg { display: flex; gap: 0.4rem; margin-left: auto; }
+  .seg .btn { padding: 0.4rem 0.75rem; font-size: 0.85rem; }
+  .chart-card { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 0.75rem 0.5rem 0.5rem; }
+  .legend { display: flex; gap: 1.25rem; flex-wrap: wrap; font-size: 0.8rem; color: var(--neutral); padding: 0.4rem 0.75rem 0; }
+  .sw { display: inline-block; width: 1.4rem; height: 0.6rem; margin-right: 0.4rem; vertical-align: middle; border-radius: 2px; }
+  .sw.out { background: var(--main); border: 2px solid var(--accent); }
+  .sw.full { border-top: 2px dashed var(--text); height: 0; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin: 0.9rem 0 1.5rem; }
+  .stat { text-align: center; padding: 0.4rem; }
+  .stat b { display: block; font-size: 1.4rem; }
+  .stat span { font-size: 0.75rem; color: var(--neutral); }
+  .reactors h2 { font-size: 1rem; margin: 0 0 0.5rem; }
+  .dots { display: flex; flex-wrap: wrap; gap: 1.25rem; }
+  .dots .grp { display: flex; flex-direction: column; gap: 0.3rem; }
+  .dots .grp > span { font-size: 0.75rem; color: var(--neutral); }
+  .dots .row { display: flex; gap: 0.35rem; }
+  .dots button { width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
+  .dots button[aria-pressed="true"] { outline: 3px solid var(--text); outline-offset: 2px; }
+  .dot { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%; margin-right: 0.35rem; vertical-align: middle; }
+  .on { background: var(--ok); } .low { background: var(--warn); } .off { background: var(--off); }
+  .key { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.75rem; color: var(--neutral); margin: 0.6rem 0 0.2rem; }
+  .detail { font-size: 0.85rem; min-height: 1.5em; margin: 0.3rem 0 0; }
+  .stamp { font-size: 0.75rem; color: var(--neutral); margin: 1.5rem 0 0.5rem; }
+  .more details { background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 0.7rem 0.2rem; margin: 0; }
+  .more summary { font-weight: 700; }
+  .more p, .more li { font-size: 0.9rem; }
+  @media (max-width: 34rem) {
+    .seg { margin-left: 0; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .stat b { font-size: 1.1rem; }
+  }
+</style>
 
 <script>
   import "../../scripts/tracker.ts";

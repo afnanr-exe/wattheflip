@@ -72,6 +72,7 @@ def build(today: date | None = None) -> tuple[dict, dict]:
         merge(series, s)
         created = c or created
 
+    grid = series.pop(src.ALL, {})
     gens = sorted(series, key=lambda g: (src.unit_info(g)[0], src.unit_info(g)[1] or 0, g))
 
     # ---------------------------------------------------------------- monthly
@@ -167,7 +168,16 @@ def build(today: date | None = None) -> tuple[dict, dict]:
             "now_mw": r0(now_o), "now_cap_mw": r0(now_c),
             "output": o, "capability": c,
         })
+    nuc = [sum(series[g].get(t, (None, None))[0] or 0 for g in gens) for t in times]
+    tot = [grid.get(t, (None, None))[0] for t in times]
+    latest_share = {
+        # Nuclear share of output from all grid-connected generators (IESO-controlled grid).
+        # Does not include rooftop solar and other "embedded" generation on local wires.
+        "grid_total_mw": [r0(v) for v in tot],
+        "nuclear_share": [None if not v else round(n / v, 4) for n, v in zip(nuc, tot)],
+    }
     latest = {
+        **latest_share,
         "generated_utc": iso(datetime.now(timezone.utc)),
         "ieso_created_est": created,
         "last_hour_end_utc": iso(last),
