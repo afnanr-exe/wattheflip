@@ -61,44 +61,75 @@ def load_archive(sub: str) -> dict[str, dict]:
     return {p.stem: json.loads(p.read_text()) for p in sorted(d.glob("*.json"))} if d.exists() else {}
 
 
+def _pairs(kind: str, day: str, rec: dict, ieso_rec: dict, cap: pd.Series):
+    """Our shown forecast and IESO's, as capacity factor, for one issued day."""
+    r = rec[kind]
+    ts = pd.to_datetime(r["times"], utc=True)
+    ours = pd.Series(r["cf"][r["shown_model"]], index=ts, dtype=float)
+    per_model = {n: pd.Series(v, index=ts, dtype=float) for n, v in r["cf"].items()}
+    ie = ieso_rec.get(kind, {})
+    c = cap.reindex(ts).ffill().bfill()
+    theirs = pd.Series([ie.get(_ts(t)) for t in ts], index=ts, dtype=float) / c
+    return ours, theirs, per_model
+
+
+def matches(act: pd.DataFrame) -> list[dict]:
+    """One 'match' per issued day: our forecast vs IESO's, scored on the hours that
+    have happened so far. This is the live score the poll uses."""
+    ours_all, ieso_all = load_archive("ours"), load_archive("ieso")
+    out = []
+    for day, rec in ours_all.items():
+        m = {"day": day, "issued_utc": rec["issued_utc"]}
+        for kind in KINDS:
+            if kind not in rec:
+                continue
+            y = act[f"{kind}_cf"]
+            ours, theirs, _ = _pairs(kind, day, rec, ieso_all.get(day, {}), act[f"{kind}_cap"])
+            yy = y.reindex(ours.index)
+            ok = yy.notna() & ours.notna() & theirs.notna()
+            m[kind] = {
+                "hours_scored": int(ok.sum()), "hours_total": len(ours),
+                "ours_mae": round(scoring.mae((ours - yy)[ok]), 3) if ok.any() else None,
+                "ieso_mae": round(scoring.mae((theirs - yy)[ok]), 3) if ok.any() else None,
+            }
+        if all(m.get(k, {}).get("ours_mae") is not None for k in KINDS):
+            o = np.mean([m[k]["ours_mae"] for k in KINDS])
+            i = np.mean([m[k]["ieso_mae"] for k in KINDS])
+            m["leader"] = "ours" if o < i else "ieso" if i < o else "tie"
+        m["done"] = all(m.get(k, {}).get("hours_scored", 0) == m.get(k, {}).get("hours_total", -1)
+                        for k in KINDS)
+        out.append(m)
+    return out
+
+
 def scoreboard(act: pd.DataFrame) -> dict:
-    """Live scoreboard: our forecasts vs IESO's vs 'same hour yesterday', by forecast hour."""
-    ours, theirs = load_archive("ours"), load_archive("ieso")
+    """By forecast hour 1..48: our forecasts vs IESO's vs 'same hour yesterday'.
+    Only finished days (all 48 hours known) count here."""
+    ours_all, ieso_all = load_archive("ours"), load_archive("ieso")
     out = {}
     for kind in KINDS:
         y = act[f"{kind}_cf"].dropna()
-        cap = act[f"{kind}_cap"]
-        series: dict[str, dict] = {"ours": {}, "ieso": {}}
-        for model in models.MODEL_NAMES:
-            series[model] = {}
+        series: dict[str, dict] = {}
         days = []
-        for day, rec in ours.items():
+        for day, rec in ours_all.items():
             if kind not in rec:
                 continue
+            ours, theirs, per_model = _pairs(kind, day, rec, ieso_all.get(day, {}), act[f"{kind}_cap"])
+            if ours.index[-1] > y.index[-1]:
+                continue
             issue = pd.Timestamp(rec["issued_utc"])
-            r = rec[kind]
-            ts = pd.to_datetime(r["times"], utc=True)
-            if ts[-1] > y.index[-1]:
-                continue                              # not all actuals in yet
             days.append(day)
-            for n, vals in r["cf"].items():
-                for t, v in zip(ts, vals):
-                    series.setdefault(n, {})[(issue, t)] = v
-            for t, v in zip(ts, r["cf"][r["shown_model"]]):
-                series["ours"][(issue, t)] = v
-            ie = theirs.get(day, {}).get(kind, {})
-            for t in ts:
-                mw = ie.get(_ts(t))
-                c = cap.get(t, np.nan)
-                if mw is not None and c and not np.isnan(c):
-                    series["ieso"][(issue, t)] = mw / c
-        issues = scoring.issue_times(days)
-        preds = {n: pd.Series(v, dtype=float) for n, v in series.items() if v}
-        for n, s in preds.items():
-            if len(s):
-                s.index = pd.MultiIndex.from_tuples(s.index)
+            for name, s in [("ours", ours), ("ieso", theirs), *per_model.items()]:
+                for t, v in s.items():
+                    if not np.isnan(v):
+                        series.setdefault(name, {})[(issue, t)] = v
         res = {"days_scored": len(days), "all": {}, "last14": {}}
         if days:
+            preds = {}
+            for n, v in series.items():
+                s = pd.Series(list(v.values()), index=pd.MultiIndex.from_tuples(list(v)), dtype=float)
+                preds[n] = s
+            issues = scoring.issue_times(days)
             rows = scoring.by_lead(y, issues, preds)
             res["all"] = {"summary": scoring.summary(rows, list(preds)), "by_lead": rows}
             recent = issues[-config.ROLLING_DAYS:]
@@ -117,38 +148,10 @@ def needs_retrain(kind: str, report: dict, board: dict) -> bool:
     return bool(live and live > test * config.RETRAIN_MARGIN)
 
 
-def main(argv):
-    force_train = "--train" in argv
-    now = _now_est()
-    day = now.date() if now.hour >= config.ISSUE_HOUR_EST else now.date() - timedelta(days=1)
-    issue = scoring.issue_time(day)
-    print("issue time (UTC):", issue)
-
-    saved = ieso.archive_ieso_forecasts()
-    print("IESO forecasts archived:", saved)
-
-    first = min([pd.Timestamp(k).date() for k in load_archive("ours")] + [day - timedelta(days=60)])
-    act = ieso.actuals(first - timedelta(days=3), day)
-    board = scoreboard(act)
-
-    fcs, reports = {}, {}
-    for kind in KINDS:
-        loaded = None if force_train else models.load(kind)
-        if loaded is None or needs_retrain(kind, loaded[1], board):
-            print(f"[{kind}] training")
-            train.train(kind)
-            loaded = models.load(kind)
-        fitted, report = loaded
-        reports[kind] = report
-        fcs[kind] = forecast(kind, fitted, report, issue)
-
-    archive_ours(day.isoformat(), issue, fcs)
-    board = scoreboard(act)        # rescore (includes nothing new today, but keeps file fresh)
-
-    # IESO's forecast for the same 48 hours, in MW and as capacity factor
-    ie = json.loads((config.ARCHIVE / "ieso" / f"{day.isoformat()}.json").read_text()) \
-        if (config.ARCHIVE / "ieso" / f"{day.isoformat()}.json").exists() else {}
-    recent = act.loc[issue - pd.Timedelta(hours=72):]
+def write_latest(day, issue, act, fcs, reports):
+    ie_path = config.ARCHIVE / "ieso" / f"{day.isoformat()}.json"
+    ie = json.loads(ie_path.read_text()) if ie_path.exists() else {}
+    recent = act.loc[issue - pd.Timedelta(hours=48):]
     latest = {
         "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "issued_utc": _ts(issue),
@@ -164,16 +167,61 @@ def main(argv):
             "shown_model": f["shown_model"],
             "times": f["times"],
             "ours_mw": [round(v * cap, 1) for v in shown],
-            "ours_cf": shown,
-            "challenger_cf": {n: v for n, v in f["cf"].items() if n != f["shown_model"]},
+            "challenger_mw": {n: [round(x * cap, 1) for x in v]
+                              for n, v in f["cf"].items() if n != f["shown_model"]},
             "ieso_mw": [ie.get(kind, {}).get(t) for t in f["times"]],
-            "recent_times": [_ts(t) for t in recent.index],
-            "recent_mw": [None if np.isnan(v) else round(float(v), 1) for v in recent[f"{kind}_mw"]],
+            "actual_times": [_ts(t) for t in recent.index],
+            "actual_mw": [None if np.isnan(v) else round(float(v), 1) for v in recent[f"{kind}_mw"]],
             "backtest": reports[kind]["backtest"],
+            "backtest_test": reports[kind]["test"],
+            "top_inputs": reports[kind].get("top_inputs_lightgbm", [])[:8],
             "trained_utc": reports[kind].get("saved_utc"),
+            "weather_model": reports[kind].get("weather_model"),
         }
     (config.DATA / "latest.json").write_text(json.dumps(latest, separators=(",", ":")))
-    (config.DATA / "scoreboard.json").write_text(json.dumps(board, separators=(",", ":")))
+
+
+def main(argv):
+    """Hourly: refresh actuals and scores. Once a day (first run after 06:00 EST, or
+    with --forecast): also make the new 48 h forecast. --train forces retraining."""
+    force_train = "--train" in argv
+    now = _now_est()
+    day = now.date() if now.hour >= config.ISSUE_HOUR_EST else now.date() - timedelta(days=1)
+    issue = scoring.issue_time(day)
+    ours_path = config.ARCHIVE / "ours" / f"{day.isoformat()}.json"
+    make_forecast = force_train or "--forecast" in argv or not ours_path.exists()
+    print("issue time (UTC):", issue, "| new forecast:", make_forecast)
+
+    print("IESO forecasts archived:", ieso.archive_ieso_forecasts())
+
+    first = min([pd.Timestamp(k).date() for k in load_archive("ours")] + [day - timedelta(days=30)])
+    act = ieso.actuals(first - timedelta(days=3), day)
+    board = scoreboard(act)
+
+    reports = {}
+    if make_forecast:
+        fcs = {}
+        for kind in KINDS:
+            loaded = None if force_train else models.load(kind)
+            if loaded is None or needs_retrain(kind, loaded[1], board):
+                print(f"[{kind}] training")
+                train.train(kind)
+                loaded = models.load(kind)
+            fitted, report = loaded
+            reports[kind] = report
+            fcs[kind] = forecast(kind, fitted, report, issue)
+        archive_ours(day.isoformat(), issue, fcs)
+    else:
+        rec = json.loads(ours_path.read_text())
+        fcs = {k: rec[k] for k in KINDS}
+        for kind in KINDS:
+            reports[kind] = json.loads((config.MODELS / f"{kind}_report.json").read_text())
+
+    write_latest(day, issue, act, fcs, reports)
+    (config.DATA / "scoreboard.json").write_text(json.dumps(
+        {"generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
+         "by_lead": scoreboard(act), "matches": matches(act)[-60:]},
+        separators=(",", ":")))
     print("done")
 
 

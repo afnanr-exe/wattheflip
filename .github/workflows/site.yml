@@ -1,0 +1,99 @@
+name: Update data and deploy site
+
+on:
+  schedule:
+    # Every hour at :20. IESO's daily output file refreshes a little after each hour.
+    # The first run after 06:00 EST (11:20 UTC) also makes the new 48 h forecast.
+    - cron: "20 * * * *"
+  workflow_dispatch:
+    inputs:
+      retrain:
+        description: "Retrain both forecast models"
+        type: boolean
+        default: false
+  push:
+    branches: ["main", "claude/**"]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    # Data refresh on the schedule, on "Run workflow", and on test branches.
+    if: github.event_name != 'push' || github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      # Raw IESO month files and past weather, so reruns cost no API calls.
+      - id: day
+        run: echo "d=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        with:
+          path: .cache/forecaster
+          key: forecaster-raw-${{ steps.day.outputs.d }}
+          restore-keys: forecaster-raw-
+      - name: Run forecaster
+        run: |
+          if [ "${{ inputs.retrain }}" = "true" ]; then
+            python -m forecaster.run_daily --train
+          else
+            python -m forecaster.run_daily
+          fi
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .cache/forecaster
+          key: forecaster-raw-${{ steps.day.outputs.d }}
+      - name: Save results
+        run: |
+          git config user.name "wattheflip-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/forecaster
+          if git diff --cached --quiet; then
+            echo "Nothing new"
+          else
+            git commit -q -m "Data update $(TZ=EST date '+%F %H:00') EST"
+            git pull --rebase -q
+            git push -q
+          fi
+
+  build:
+    needs: update
+    if: always() && (needs.update.result == 'success' || needs.update.result == 'skipped')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}     # includes the data commit made above
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.23"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -22,8 +22,13 @@ UA = {"User-Agent": "wattheflip-forecaster (educational, non-commercial)"}
 
 
 def _call(url: str, params: dict) -> list[dict]:
-    for i in range(5):
-        r = requests.get(url, params=params, headers=UA, timeout=120)
+    for i in range(6):
+        try:
+            r = requests.get(url, params=params, headers=UA, timeout=90)
+        except requests.RequestException as e:
+            print(f"Open-Meteo network error ({e.__class__.__name__}), retry {i + 1}")
+            time.sleep(15 * (i + 1))
+            continue
         if r.status_code == 200:
             js = r.json()
             return js if isinstance(js, list) else [js]
@@ -76,12 +81,17 @@ def history(kind: str, start: date, end: date) -> pd.DataFrame:
         if path.exists() and complete:
             df = pd.read_csv(path, index_col=0, parse_dates=True)
         else:
-            p = _params(points, variables) | {"start_date": s.isoformat(),
-                                               "end_date": min(e, date.today()).isoformat()}
-            df = _frame(_call(HIST, p), list(points), variables)
+            # One point per request keeps each call small and quick.
+            parts = []
+            for name, pt in points.items():
+                p = _params({name: pt}, variables) | {"start_date": s.isoformat(),
+                                                      "end_date": min(e, date.today()).isoformat()}
+                parts.append(_frame(_call(HIST, p), [name], variables))
+                time.sleep(0.5)
+            df = pd.concat(parts, axis=1)
+            print(f"weather {kind} {s} ok")
             if complete:
                 df.to_csv(path, compression="gzip")
-            time.sleep(2)
         frames.append(df)
         s = e + timedelta(days=1)
     df = pd.concat(frames).sort_index()

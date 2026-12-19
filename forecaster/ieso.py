@@ -109,17 +109,51 @@ def month_actuals(year: int, month: int, refresh: bool = False) -> pd.DataFrame:
     return _parse_month_csv(_dedupe_capacity_rows(path.read_text()))
 
 
-def actuals(start: date, end: date) -> pd.DataFrame:
-    """Hourly Ontario wind and solar: output MW, available capacity MW, capacity factor."""
+IMO = {"n": "http://www.theIMO.com/schema"}
+
+
+def day_actuals(day: date) -> pd.DataFrame:
+    """Same totals from the daily report. IESO updates it about every hour, so this
+    gives near-live actuals for today and yesterday (only hours that have happened)."""
+    r = _get(f"{config.IESO}/GenOutputCapability/PUB_GenOutputCapability_{day:%Y%m%d}.xml")
+    if r.status_code == 404:
+        return pd.DataFrame()
+    root = ET.fromstring(r.content)
+    sums: dict[tuple[str, int], dict[str, float]] = {}
+    for g in root.iterfind(".//n:Generator", IMO):
+        fuel = (g.findtext("n:FuelType", namespaces=IMO) or "").lower()
+        if fuel not in ("wind", "solar"):
+            continue
+        out = {int(e.findtext("n:Hour", namespaces=IMO)): e.findtext("n:EnergyMW", namespaces=IMO)
+               for e in g.iterfind("n:Outputs/n:Output", IMO)}
+        cap = {int(e.findtext("n:Hour", namespaces=IMO)): e.findtext("n:EnergyMW", namespaces=IMO)
+               for e in g.iterfind("n:Capacities/n:AvailCapacity", IMO)}
+        for he, v in out.items():
+            if v is None or v == "":
+                continue
+            d = sums.setdefault((day.isoformat(), he), {})
+            d[f"{fuel}_mw"] = d.get(f"{fuel}_mw", 0.0) + float(v)
+            if cap.get(he) not in (None, ""):
+                d[f"{fuel}_cap"] = d.get(f"{fuel}_cap", 0.0) + float(cap[he])
+    return _sums_to_frame(sums)
+
+
+def actuals(start: date, end: date, live_days: int = 2) -> pd.DataFrame:
+    """Hourly Ontario wind and solar: output MW, available capacity MW, capacity factor.
+    Month files for history, plus the hourly-updated daily files for the last `live_days`."""
     frames = []
     y, m = start.year, start.month
     while (y, m) <= (end.year, end.month):
         frames.append(month_actuals(y, m))
         y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    today = datetime.now(EST).date()
+    if end >= today - timedelta(days=live_days):
+        for k in range(live_days, -1, -1):
+            frames.append(day_actuals(today - timedelta(days=k)))
     df = pd.concat([f for f in frames if not f.empty]).sort_index()
     df = df[~df.index.duplicated(keep="last")]
     lo = he_to_utc(start, 1)
-    hi = he_to_utc(end, 24)
+    hi = he_to_utc(max(end, today), 24)
     df = df.loc[lo:hi].copy()
     for fuel in ("wind", "solar"):
         cap = df[f"{fuel}_cap"].where(df[f"{fuel}_cap"] > 0)

@@ -1,0 +1,40 @@
+---
+import "@fontsource/space-mono/400.css";
+import "@fontsource/space-mono/700.css";
+import "../styles/global.css";
+
+interface Props { title: string; description: string; current?: string }
+const { title, description, current } = Astro.props;
+const nav = [
+  { href: "/forecast/", label: "Forecast", key: "forecast" },
+];
+const soon = ["Tracker", "Learn", "Careers", "Game", "About"];
+---
+<!doctype html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title} | Watt the Flip</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <nav aria-label="Main">
+      <a class="brand" href="/">Watt the Flip</a>
+      {nav.map((n) => <a href={n.href} aria-current={current === n.key ? "page" : undefined}>{n.label}</a>)}
+      {soon.map((s) => <span class="soon" title="Coming soon">{s}</span>)}
+    </nav>
+  </header>
+  <main id="main"><slot /></main>
+  <footer class="site">
+    <div>
+      <p>Unofficial educational project by Afnan Rahman. Not affiliated with, or endorsed by, the IESO, Ontario Power Generation, Bruce Power or the CNSC.</p>
+      <p>Educational only. Not a safety, operating or trading tool. Not yet expert reviewed.</p>
+      <p>Grid data: <a href="https://www.ieso.ca/">IESO</a> public reports. Weather: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Code: MIT.</p>
+    </div>
+  </footer>
+</body>
+</html>
