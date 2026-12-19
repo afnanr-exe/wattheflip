@@ -28,7 +28,7 @@ jobs:
     # Data refresh on the schedule, on "Run workflow", and on test branches.
     if: github.event_name != 'push' || github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 90
     env:
       PYTHONUNBUFFERED: "1"
     steps:
@@ -39,12 +39,10 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       # Raw IESO month files and past weather, so reruns cost no API calls.
-      - id: day
-        run: echo "d=$(date -u +%F)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v4
         with:
           path: .cache/forecaster
-          key: forecaster-raw-${{ steps.day.outputs.d }}
+          key: forecaster-raw-${{ github.run_id }}
           restore-keys: forecaster-raw-
       - uses: actions/cache/restore@v4
         with:
@@ -67,11 +65,16 @@ jobs:
           else
             python -m forecaster.run_daily
           fi
-      - uses: actions/cache/save@v4
+      # Save new downloads even if the run stops early. Skip when nothing new was
+      # downloaded (most hourly runs), so caches don't pile up.
+      - id: newfiles
         if: always()
+        run: echo "n=$(find .cache/forecaster -name 'wx_*' -newer requirements.txt -type f 2>/dev/null | wc -l)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/save@v4
+        if: always() && steps.newfiles.outputs.n != '0'
         with:
           path: .cache/forecaster
-          key: forecaster-raw-${{ steps.day.outputs.d }}
+          key: forecaster-raw-${{ github.run_id }}
       - name: Save results
         if: always()     # keep fresh tracker data even if the forecaster step failed
         run: |

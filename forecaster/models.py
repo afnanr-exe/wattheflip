@@ -83,6 +83,8 @@ def fit_lgbm(X: pd.DataFrame, y: np.ndarray):
 
 def clean_target(kind: str, X: pd.DataFrame, y: pd.Series):
     ok = y.notna() & X.notna().mean(axis=1).gt(0.8)
+    if ok.sum() < 1000:
+        raise RuntimeError(f"{kind}: only {int(ok.sum())} usable hours; check weather inputs")
     if kind == "solar":
         ok &= ~pd.Series(features.is_night(X), index=X.index)   # learn daytime only
     return X[ok], y[ok]
@@ -95,16 +97,24 @@ def finish(kind: str, X: pd.DataFrame, pred: np.ndarray) -> np.ndarray:
     return pred
 
 
-def fit_both(kind: str, X: pd.DataFrame, y: pd.Series) -> dict:
+def fit_both(kind: str, X: pd.DataFrame, y: pd.Series, lgb_cols: list[str] | None = None) -> dict:
     Xc, yc = clean_target(kind, X, y)
+    lgb_X = Xc[lgb_cols] if lgb_cols else Xc
     return {
-        "regression": Ridge(features.LINEAR[kind](Xc)).fit(Xc, yc.to_numpy()),
-        "lightgbm": fit_lgbm(Xc, yc.to_numpy()),
+        "regression": Ridge([c for c in features.LINEAR[kind](Xc) if c in Xc]).fit(Xc, yc.to_numpy()),
+        "lightgbm": fit_lgbm(lgb_X, yc.to_numpy()),
     }
 
 
 def predict(kind: str, model, X: pd.DataFrame) -> np.ndarray:
-    return finish(kind, X, model.predict(X))
+    cols = model.feature_name() if hasattr(model, "feature_name") else None
+    return finish(kind, X, model.predict(X[cols] if cols else X))
+
+
+def gain_shares(booster) -> dict[str, float]:
+    imp = booster.feature_importance("gain")
+    tot = float(sum(imp)) or 1.0
+    return {n: float(v) / tot for n, v in zip(booster.feature_name(), imp)}
 
 
 def save(kind: str, models: dict, report: dict):

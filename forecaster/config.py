@@ -47,10 +47,11 @@ SOLAR_POINTS = {
 # Open-Meteo. Free for non-commercial use, under 10,000 calls a day. Credit: CC BY 4.0.
 # We pin one weather model so training data and live data come from the same source.
 WEATHER_MODEL = "gem_seamless"       # Environment and Climate Change Canada GEM models
-WIND_VARS = ["wind_speed_100m", "wind_direction_100m", "wind_speed_10m",
-             "wind_gusts_10m", "temperature_2m"]
+# GEM gives wind at 10, 40, 80 and 120 m (no 100 m level), and has no snow depth.
+WIND_VARS = ["wind_speed_80m", "wind_speed_120m", "wind_direction_120m",
+             "wind_speed_10m", "wind_gusts_10m", "temperature_2m"]
 SOLAR_VARS = ["shortwave_radiation", "direct_radiation", "diffuse_radiation",
-              "cloud_cover", "temperature_2m", "snow_depth"]
+              "cloud_cover", "temperature_2m", "snowfall"]
 
 # Generic onshore wind turbine shape, in m/s, used only to make a "physics-shaped" feature.
 # Basically: no power below cut-in, rising like speed cubed, flat at rated, zero above cut-out.
