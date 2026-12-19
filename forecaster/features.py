@@ -1,0 +1,110 @@
+"""Turn weather into model inputs ("features").
+
+Kept small and physical on purpose, so each input can be explained in one line."""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from . import config
+
+# Rough centre of Ontario's grid-connected solar, used only for the sun's position.
+SUN_LAT, SUN_LON = 43.5, -80.0
+
+
+def power_curve(ws: pd.Series | np.ndarray) -> np.ndarray:
+    """Generic turbine shape scaled 0..1. Basically: 0 below cut-in, grows with the
+    cube of speed up to rated, flat at 1, then 0 above cut-out (turbines stop in storms)."""
+    ws = np.asarray(ws, dtype=float)
+    frac = (ws ** 3 - config.CUT_IN ** 3) / (config.RATED ** 3 - config.CUT_IN ** 3)
+    out = np.clip(frac, 0, 1)
+    out = np.where(ws < config.CUT_IN, 0.0, out)
+    out = np.where(ws >= config.CUT_OUT, 0.0, out)
+    return np.where(np.isnan(ws), np.nan, out)
+
+
+def sun_elevation(times: pd.DatetimeIndex, lat=SUN_LAT, lon=SUN_LON) -> np.ndarray:
+    """Sun height above the horizon in degrees at the MIDDLE of each hour ending at `times`.
+    NOAA's simple formula, good to about 1 degree, which is plenty here."""
+    t = times - pd.Timedelta(minutes=30)
+    doy = t.dayofyear.values
+    hr = t.hour.values + t.minute.values / 60
+    g = 2 * np.pi / 365 * (doy - 1 + (hr - 12) / 24)
+    decl = (0.006918 - 0.399912 * np.cos(g) + 0.070257 * np.sin(g) - 0.006758 * np.cos(2 * g)
+            + 0.000907 * np.sin(2 * g) - 0.002697 * np.cos(3 * g) + 0.00148 * np.sin(3 * g))
+    eqt = 229.18 * (0.000075 + 0.001868 * np.cos(g) - 0.032077 * np.sin(g)
+                    - 0.014615 * np.cos(2 * g) - 0.040849 * np.sin(2 * g))
+    tst = hr * 60 + eqt + 4 * lon            # true solar time, minutes (UTC input)
+    ha = np.radians(tst / 4 - 180)
+    la = np.radians(lat)
+    cosz = np.sin(la) * np.sin(decl) + np.cos(la) * np.cos(decl) * np.cos(ha)
+    return np.degrees(np.arcsin(np.clip(cosz, -1, 1)))
+
+
+def _time_cols(idx: pd.DatetimeIndex) -> pd.DataFrame:
+    est = idx + pd.Timedelta(hours=config.IESO_UTC_OFFSET_HOURS)
+    h = est.hour.values
+    d = est.dayofyear.values
+    return pd.DataFrame({
+        "hour_sin": np.sin(2 * np.pi * h / 24), "hour_cos": np.cos(2 * np.pi * h / 24),
+        "doy_sin": np.sin(2 * np.pi * d / 365.25), "doy_cos": np.cos(2 * np.pi * d / 365.25),
+    }, index=idx)
+
+
+def wind(w: pd.DataFrame) -> pd.DataFrame:
+    f = {}
+    pcs = []
+    for p in config.WIND_POINTS:
+        ws = w[f"{p}__wind_speed_100m"]
+        pc = power_curve(ws)
+        pcs.append(pc)
+        f[f"{p}_pc"] = pc
+        f[f"{p}_ws100"] = ws
+        f[f"{p}_gust10"] = w[f"{p}__wind_gusts_10m"]
+        # wind speed ratio 100 m / 10 m: basically how "stable" the air is (bigger at night)
+        f[f"{p}_shear"] = ws / w[f"{p}__wind_speed_10m"].clip(lower=0.5)
+        rad = np.radians(w[f"{p}__wind_direction_100m"])
+        f[f"{p}_dir_sin"] = np.sin(rad)
+        f[f"{p}_dir_cos"] = np.cos(rad)
+    f["mean_pc"] = np.nanmean(np.vstack(pcs), axis=0)
+    f["mean_temp"] = w[[f"{p}__temperature_2m" for p in config.WIND_POINTS]].mean(axis=1)
+    X = pd.DataFrame(f, index=w.index)
+    return X.join(_time_cols(w.index))
+
+
+# Columns the simple regression is allowed to use (it gets the physics-shaped ones only).
+def wind_linear_cols(X: pd.DataFrame) -> list[str]:
+    return [c for c in X.columns if c.endswith("_pc")] + ["mean_pc", "mean_temp"]
+
+
+def solar(w: pd.DataFrame) -> pd.DataFrame:
+    f = {}
+    elev = sun_elevation(w.index)
+    f["sun_elev"] = elev
+    f["sun_up"] = np.sin(np.radians(np.clip(elev, 0, 90)))
+    for p in config.SOLAR_POINTS:
+        f[f"{p}_ghi"] = w[f"{p}__shortwave_radiation"] / 1000
+        f[f"{p}_dir"] = w[f"{p}__direct_radiation"] / 1000
+        f[f"{p}_dif"] = w[f"{p}__diffuse_radiation"] / 1000
+        f[f"{p}_cloud"] = w[f"{p}__cloud_cover"] / 100
+        f[f"{p}_temp"] = w[f"{p}__temperature_2m"]
+        # snow on panels blocks light; basically a yes/no for "more than 2 cm on the ground"
+        f[f"{p}_snow"] = (w[f"{p}__snow_depth"].fillna(0) > 0.02).astype(float)
+        f[f"{p}_ghi_snow"] = f[f"{p}_ghi"] * f[f"{p}_snow"]
+    f["mean_ghi"] = np.mean([f[f"{p}_ghi"] for p in config.SOLAR_POINTS], axis=0)
+    X = pd.DataFrame(f, index=w.index)
+    return X.join(_time_cols(w.index))
+
+
+def solar_linear_cols(X: pd.DataFrame) -> list[str]:
+    return ([c for c in X.columns if c.endswith(("_ghi", "_ghi_snow", "_dir"))]
+            + ["sun_up"])
+
+
+def is_night(X: pd.DataFrame) -> np.ndarray:
+    """Solar is forced to zero when the sun is more than 1 degree below the horizon."""
+    return X["sun_elev"].values < -1.0
+
+
+BUILD = {"wind": wind, "solar": solar}
+LINEAR = {"wind": wind_linear_cols, "solar": solar_linear_cols}

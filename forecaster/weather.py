@@ -1,0 +1,97 @@
+"""Weather from Open-Meteo (https://open-meteo.com), CC BY 4.0.
+
+- Live: the Forecast API, next 3 days.
+- Training: the Historical Forecast API, which stores past forecasts from the same
+  weather model. Training on past forecasts (not on measured weather) means the
+  model learns the forecast's typical errors too, so it behaves the same way live.
+Both use one pinned model (config.WEATHER_MODEL) so the inputs match.
+"""
+from __future__ import annotations
+
+import time
+from datetime import date, timedelta
+
+import pandas as pd
+import requests
+
+from . import config
+
+LIVE = "https://api.open-meteo.com/v1/forecast"
+HIST = "https://historical-forecast-api.open-meteo.com/v1/forecast"
+UA = {"User-Agent": "wattheflip-forecaster (educational, non-commercial)"}
+
+
+def _call(url: str, params: dict) -> list[dict]:
+    for i in range(5):
+        r = requests.get(url, params=params, headers=UA, timeout=120)
+        if r.status_code == 200:
+            js = r.json()
+            return js if isinstance(js, list) else [js]
+        if r.status_code in (429, 500, 502, 503, 504):
+            time.sleep(10 * (i + 1))
+            continue
+        raise RuntimeError(f"Open-Meteo {r.status_code}: {r.text[:300]}")
+    raise RuntimeError("Open-Meteo kept failing; try again later")
+
+
+def _frame(results: list[dict], names: list[str], variables: list[str]) -> pd.DataFrame:
+    cols = {}
+    idx = None
+    for name, res in zip(names, results):
+        h = res["hourly"]
+        t = pd.to_datetime(h["time"], utc=True)
+        idx = t if idx is None else idx
+        for v in variables:
+            cols[f"{name}__{v}"] = pd.Series(h.get(v), index=t, dtype="float64")
+    return pd.DataFrame(cols, index=idx)
+
+
+def _params(points: dict, variables: list[str]) -> dict:
+    return {
+        "latitude": ",".join(str(p[0]) for p in points.values()),
+        "longitude": ",".join(str(p[1]) for p in points.values()),
+        "hourly": ",".join(variables),
+        "models": config.WEATHER_MODEL,
+        "timezone": "GMT",
+        "wind_speed_unit": "ms",
+    }
+
+
+def live(kind: str) -> pd.DataFrame:
+    points, variables = _which(kind)
+    p = _params(points, variables) | {"forecast_days": 4, "past_days": 1}
+    return _frame(_call(LIVE, p), list(points), variables)
+
+
+def history(kind: str, start: date, end: date) -> pd.DataFrame:
+    """Past forecasts, cached by quarter so reruns cost no API calls."""
+    points, variables = _which(kind)
+    config.CACHE.mkdir(parents=True, exist_ok=True)
+    frames = []
+    s = date(start.year, 3 * ((start.month - 1) // 3) + 1, 1)
+    while s <= end:
+        e = (pd.Timestamp(s) + pd.offsets.QuarterEnd(0)).date()
+        path = config.CACHE / f"weather_{kind}_{config.WEATHER_MODEL}_{s.isoformat()}.csv.gz"
+        complete = e < date.today() - timedelta(days=3)
+        if path.exists() and complete:
+            df = pd.read_csv(path, index_col=0, parse_dates=True)
+        else:
+            p = _params(points, variables) | {"start_date": s.isoformat(),
+                                               "end_date": min(e, date.today()).isoformat()}
+            df = _frame(_call(HIST, p), list(points), variables)
+            if complete:
+                df.to_csv(path, compression="gzip")
+            time.sleep(2)
+        frames.append(df)
+        s = e + timedelta(days=1)
+    df = pd.concat(frames).sort_index()
+    df.index = pd.to_datetime(df.index, utc=True)
+    return df[~df.index.duplicated(keep="last")]
+
+
+def _which(kind: str):
+    if kind == "wind":
+        return config.WIND_POINTS, config.WIND_VARS
+    if kind == "solar":
+        return config.SOLAR_POINTS, config.SOLAR_VARS
+    raise ValueError(kind)
