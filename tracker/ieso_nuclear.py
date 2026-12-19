@@ -30,6 +30,8 @@ UA = {"User-Agent": "wattheflip-tracker (educational, non-commercial)"}
 IMO = {"n": "http://www.theIMO.com/schema"}
 FIRST_MONTH = (2019, 5)   # oldest month file IESO keeps public (checked 2026-12-19)
 
+ALL = "__ALL__"   # pseudo-generator: total output of every grid-connected generator, all fuels
+
 STATIONS = {"BRUCE": "Bruce", "DARLINGTON": "Darlington", "PICKERING": "Pickering"}
 
 
@@ -71,7 +73,13 @@ def parse_day_xml(content: bytes) -> tuple[Series, str | None]:
     day = date.fromisoformat(root.findtext(".//n:Date", namespaces=IMO))
     created = root.findtext(".//n:CreatedAt", namespaces=IMO)
     out: Series = {}
+    allsum: dict[int, float] = {}
     for g in root.iterfind(".//n:Generator", IMO):
+        for e in g.iterfind("n:Outputs/n:Output", IMO):
+            v = e.findtext("n:EnergyMW", namespaces=IMO)
+            if v not in (None, ""):
+                he = int(e.findtext("n:Hour", namespaces=IMO))
+                allsum[he] = allsum.get(he, 0.0) + float(v)
         if (g.findtext("n:FuelType", namespaces=IMO) or "").upper() != "NUCLEAR":
             continue
         name = g.findtext("n:GeneratorName", namespaces=IMO)
@@ -89,6 +97,7 @@ def parse_day_xml(content: bytes) -> tuple[Series, str | None]:
         s = out.setdefault(name, {})
         for he in sorted(set(o) | set(c)):
             s[he_to_utc(day, he)] = (o.get(he), c.get(he))
+    out[ALL] = {he_to_utc(day, he): (v, None) for he, v in allsum.items()}
     return out, created
 
 
@@ -102,13 +111,23 @@ def day_series(day: date) -> tuple[Series, str | None]:
 def parse_month_csv(text: str) -> Series:
     out: Series = {}
     seen = set()
+    allsum: dict[datetime, float] = {}
     for row in csv.reader(io.StringIO(text)):
-        if len(row) < 28 or row[2] != "NUCLEAR":
+        if len(row) < 28 or row[3] not in ("Output", "Capability", "Available Capacity"):
             continue
         key = (row[0], row[1], row[3])
         if key in seen:          # IESO sometimes repeats a line; count it once
             continue
         seen.add(key)
+        if row[3] == "Output":
+            d0 = date.fromisoformat(row[0])
+            for h in range(24):
+                v = row[4 + h].strip()
+                if v != "":
+                    t = he_to_utc(d0, h + 1)
+                    allsum[t] = allsum.get(t, 0.0) + float(v)
+        if row[2] != "NUCLEAR":
+            continue
         if row[3] not in ("Output", "Capability"):
             continue
         idx = 0 if row[3] == "Output" else 1
@@ -122,6 +141,7 @@ def parse_month_csv(text: str) -> Series:
             pair = list(s.get(t, (None, None)))
             pair[idx] = float(v)
             s[t] = (pair[0], pair[1])
+    out[ALL] = {t: (v, None) for t, v in allsum.items()}
     return out
 
 
