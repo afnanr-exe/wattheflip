@@ -33,7 +33,10 @@ def _call(url: str, params: dict) -> list[dict]:
             js = r.json()
             return js if isinstance(js, list) else [js]
         if r.status_code in (429, 500, 502, 503, 504):
-            time.sleep(10 * (i + 1))
+            print(f"Open-Meteo {r.status_code}: {r.text[:120]}, retry {i + 1}")
+            if "Daily" in r.text:
+                raise RuntimeError("Open-Meteo daily limit reached; the next run will resume")
+            time.sleep(30 * (i + 1))
             continue
         raise RuntimeError(f"Open-Meteo {r.status_code}: {r.text[:300]}")
     raise RuntimeError("Open-Meteo kept failing; try again later")
@@ -69,31 +72,33 @@ def live(kind: str) -> pd.DataFrame:
 
 
 def history(kind: str, start: date, end: date) -> pd.DataFrame:
-    """Past forecasts, cached by quarter so reruns cost no API calls."""
+    """Past forecasts. Saved per point and per quarter, so a run that stops halfway
+    picks up where it left off, and reruns cost no API calls."""
     points, variables = _which(kind)
     config.CACHE.mkdir(parents=True, exist_ok=True)
     frames = []
     s = date(start.year, 3 * ((start.month - 1) // 3) + 1, 1)
+    calls = 0
     while s <= end:
         e = (pd.Timestamp(s) + pd.offsets.QuarterEnd(0)).date()
-        path = config.CACHE / f"weather_{kind}_{config.WEATHER_MODEL}_{s.isoformat()}.csv.gz"
         complete = e < date.today() - timedelta(days=3)
-        if path.exists() and complete:
-            df = pd.read_csv(path, index_col=0, parse_dates=True)
-        else:
-            # One point per request keeps each call small and quick.
-            parts = []
-            for name, pt in points.items():
+        parts = []
+        for name, pt in points.items():
+            path = config.CACHE / f"wx_{config.WEATHER_MODEL}_{kind}_{name}_{s.isoformat()}.csv.gz"
+            if path.exists() and complete:
+                df = pd.read_csv(path, index_col=0, parse_dates=True)
+            else:
                 p = _params({name: pt}, variables) | {"start_date": s.isoformat(),
                                                       "end_date": min(e, date.today()).isoformat()}
-                parts.append(_frame(_call(HIST, p), [name], variables))
-                time.sleep(0.5)
-            df = pd.concat(parts, axis=1)
-            print(f"weather {kind} {s} ok")
-            if complete:
-                df.to_csv(path, compression="gzip")
-        frames.append(df)
+                df = _frame(_call(HIST, p), [name], variables)
+                calls += 1
+                if complete:
+                    df.to_csv(path, compression="gzip")
+                time.sleep(1.5)     # stay well under Open-Meteo's per-minute limit
+            parts.append(df)
+        frames.append(pd.concat(parts, axis=1))
         s = e + timedelta(days=1)
+    print(f"weather history {kind}: {calls} new requests")
     df = pd.concat(frames).sort_index()
     df.index = pd.to_datetime(df.index, utc=True)
     return df[~df.index.duplicated(keep="last")]
