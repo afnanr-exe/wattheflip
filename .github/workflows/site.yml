@@ -46,6 +46,20 @@ jobs:
           path: .cache/forecaster
           key: forecaster-raw-${{ steps.day.outputs.d }}
           restore-keys: forecaster-raw-
+      - uses: actions/cache/restore@v4
+        with:
+          path: .cache/tracker
+          key: tracker-raw-${{ steps.day.outputs.d }}
+          restore-keys: tracker-raw-
+      # Nuclear tracker first: it is quick, and it still publishes if the forecaster fails.
+      - name: Run nuclear tracker
+        continue-on-error: true
+        run: python -m tracker.run
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .cache/tracker
+          key: tracker-raw-${{ steps.day.outputs.d }}
       - name: Run forecaster
         run: |
           if [ "${{ inputs.retrain }}" = "true" ]; then
@@ -59,10 +73,11 @@ jobs:
           path: .cache/forecaster
           key: forecaster-raw-${{ steps.day.outputs.d }}
       - name: Save results
+        if: always()     # keep fresh tracker data even if the forecaster step failed
         run: |
           git config user.name "wattheflip-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/forecaster
+          git add data/forecaster data/tracker
           if git diff --cached --quiet; then
             echo "Nothing new"
           else
@@ -73,7 +88,7 @@ jobs:
 
   build:
     needs: update
-    if: always() && (needs.update.result == 'success' || needs.update.result == 'skipped')
+    if: always() && needs.update.result != 'cancelled'   # publish what we have, even after a partial failure
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

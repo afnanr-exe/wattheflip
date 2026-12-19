@@ -1,0 +1,56 @@
+---
+import Base from "../../layouts/Base.astro";
+---
+<Base title="Ontario Nuclear Tracker" description="Hourly output and capability for every CANDU unit at Bruce, Darlington and Pickering, from IESO public data." current="tracker">
+  <p class="muted" style="margin:0">Data / Nuclear Tracker <span class="badge">not yet expert reviewed</span></p>
+  <h1>Ontario Nuclear Tracker</h1>
+  <p>How much power each of Ontario's nuclear units is making, every hour, from the IESO's public reports. Ontario's three nuclear stations, Bruce, Darlington and Pickering, all use CANDU reactors. Basically, CANDU is a Canadian reactor design that runs on natural uranium and uses heavy water to slow neutrons down.</p>
+  <p class="muted" id="stamp">Loading data...</p>
+
+  <div class="cards" id="fleet" aria-live="polite"></div>
+
+  <div id="stations"></div>
+
+  <h2>Last 7 days</h2>
+  <p class="muted">Solid line = output. Dashed line = capability. Basically, capability is how much the units could make that hour, as the operator reported it to the IESO. Hover or tap the chart to read the numbers.</p>
+  <div class="tabs" role="group" aria-label="Choose what to chart" id="pick"></div>
+  <div id="week-chart" style="width:100%"></div>
+  <details>
+    <summary>Show this chart as a table</summary>
+    <div class="table-wrap"><table id="week-table"></table></div>
+  </details>
+
+  <h2>Capacity factor by month, since May 2019</h2>
+  <p class="muted">May 2019 is the oldest month the IESO keeps public. The current month is partial. Units that are shut down for refurbishment count as 0, so a station's number drops while a unit is being rebuilt.</p>
+  <div id="month-chart" style="width:100%"></div>
+  <details>
+    <summary>Show this chart as a table</summary>
+    <div class="table-wrap"><table id="month-table"></table></div>
+  </details>
+
+  <h2>How to read this page</h2>
+  <ul>
+    <li><strong>MW</strong> (megawatt): basically, how much power is coming out right now. In the IESO data, one unit here is about 500 to 900 MW, depending on the station.</li>
+    <li><strong>Capability</strong>: the most a unit can make that hour, as reported to the IESO. When a unit is shut down, the IESO shows its capability as 0.</li>
+    <li><strong>Reference rating</strong>: the highest hourly capability the IESO has reported for that unit since May 2019. We use it as a stand-in for the unit's full rating, so every number on this page comes from IESO data and none is typed in by hand.</li>
+    <li><strong>Capacity factor</strong> = output ÷ (reference rating × hours). Basically, how much the unit made compared with running flat out the whole time.</li>
+    <li><strong>Availability</strong> = capability ÷ (reference rating × hours). Basically, how much of the time the unit was able to run.</li>
+    <li><strong>Why not output ÷ capability?</strong> Because capability drops to 0 when a unit is off. Then output ÷ capability stays near 100% and hides the outage.</li>
+  </ul>
+
+  <h2>Limits and methods</h2>
+  <ul>
+    <li><strong>Status is inferred.</strong> "Offline (inferred)" means the IESO reported 0 capability for that hour. "Reduced" means capability was under 90% of the reference rating. We do not know the reason (planned outage, refurbishment, repair or something else). For the reason, check the operator: <a href="https://www.opg.com/">Ontario Power Generation</a> (Darlington, Pickering), <a href="https://www.brucepower.com/">Bruce Power</a> (Bruce), or the regulator, the <a href="https://www.cnsc-ccsn.gc.ca/eng/reactors/power-plants/">CNSC</a>.</li>
+    <li><strong>Output can go a little over 100%.</strong> Output and capability are reported separately, so they do not always match exactly.</li>
+    <li><strong>Uprates.</strong> If a unit's rating went up (for example after a refurbishment), older months look slightly lower than they really were.</li>
+    <li><strong>Times.</strong> The IESO reports in Eastern Standard Time all year, by "hour ending". This page shows Toronto local time. Months follow the IESO's Eastern Standard Time clock.</li>
+    <li><strong>Updates.</strong> An automatic job reads the IESO files every hour. The IESO may revise recent numbers, so the last few days can change a little.</li>
+    <li><strong>Retired units.</strong> Pickering units 1 and 4 appear in the monthly history while they were in the IESO reports.</li>
+    <li><strong>Educational only.</strong> This is not an official IESO, OPG or Bruce Power page, and not a safety, operating or trading tool.</li>
+  </ul>
+  <p class="muted">Sources: <a href="https://reports-public.ieso.ca/public/GenOutputCapability/">IESO Generator Output and Capability report</a> (hourly, daily files) and <a href="https://reports-public.ieso.ca/public/GenOutputCapabilityMonth/">IESO Generator Output and Capability Month report</a> (monthly files since May 2019). Data downloads: <a href="/data/tracker/latest.json">latest.json</a>, <a href="/data/tracker/monthly.json">monthly.json</a>. Code: <a href="https://github.com/afnanr-exe/wattheflip">github.com/afnanr-exe/wattheflip</a>.</p>
+</Base>
+
+<script>
+  import "../../scripts/tracker.ts";
+</script>

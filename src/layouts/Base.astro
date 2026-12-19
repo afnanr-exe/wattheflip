@@ -6,9 +6,10 @@ import "../styles/global.css";
 interface Props { title: string; description: string; current?: string }
 const { title, description, current } = Astro.props;
 const nav = [
+  { href: "/tracker/", label: "Tracker", key: "tracker" },
   { href: "/forecast/", label: "Forecast", key: "forecast" },
 ];
-const soon = ["Tracker", "Learn", "Careers", "Game", "About"];
+const soon = ["Learn", "Careers", "Game", "About"];
 ---
 <!doctype html>
 <html lang="en-CA">
