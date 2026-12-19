@@ -12,14 +12,15 @@ from . import config
 SUN_LAT, SUN_LON = 43.5, -80.0
 
 
-def power_curve(ws: pd.Series | np.ndarray) -> np.ndarray:
-    """Generic turbine shape scaled 0..1. Basically: 0 below cut-in, grows with the
-    cube of speed up to rated, flat at 1, then 0 above cut-out (turbines stop in storms)."""
+def power_curve(ws, cut_in=config.CUT_IN, rated=config.RATED, cut_out=config.CUT_OUT) -> np.ndarray:
+    """Turbine shape scaled 0..1. Basically: 0 below cut-in, grows with the cube of
+    speed up to rated, flat at 1, then 0 above cut-out (turbines stop in storms).
+    cut_in and rated are FITTED from real Ontario data in train.py (not guessed)."""
     ws = np.asarray(ws, dtype=float)
-    frac = (ws ** 3 - config.CUT_IN ** 3) / (config.RATED ** 3 - config.CUT_IN ** 3)
+    frac = (ws ** 3 - cut_in ** 3) / (rated ** 3 - cut_in ** 3)
     out = np.clip(frac, 0, 1)
-    out = np.where(ws < config.CUT_IN, 0.0, out)
-    out = np.where(ws >= config.CUT_OUT, 0.0, out)
+    out = np.where(ws < cut_in, 0.0, out)
+    out = np.where(ws >= cut_out, 0.0, out)
     return np.where(np.isnan(ws), np.nan, out)
 
 
@@ -51,16 +52,21 @@ def _time_cols(idx: pd.DatetimeIndex) -> pd.DataFrame:
     }, index=idx)
 
 
-def wind(w: pd.DataFrame) -> pd.DataFrame:
+def hub_speed(w: pd.DataFrame, p: str) -> pd.Series:
+    """Turbine hubs in Ontario sit roughly 80 to 120 m up. Estimate 100 m speed from
+    the 80 m and 120 m values with the usual power-law wind profile."""
+    w80, w120 = w[f"{p}__wind_speed_80m"], w[f"{p}__wind_speed_120m"]
+    alpha = np.log(w120.clip(lower=0.1) / w80.clip(lower=0.1)) / np.log(120 / 80)
+    return w80 * (100 / 80) ** alpha.clip(-0.5, 1.0)
+
+
+def wind(w: pd.DataFrame, curve: dict | None = None) -> pd.DataFrame:
+    curve = curve or {}
     f = {}
     pcs = []
     for p in config.WIND_POINTS:
-        # Turbine hubs in Ontario sit roughly 80 to 120 m up. Estimate 100 m speed from
-        # the 80 m and 120 m values with the usual power-law wind profile.
-        w80, w120 = w[f"{p}__wind_speed_80m"], w[f"{p}__wind_speed_120m"]
-        alpha = np.log(w120.clip(lower=0.1) / w80.clip(lower=0.1)) / np.log(120 / 80)
-        ws = w80 * (100 / 80) ** alpha.clip(-0.5, 1.0)
-        pc = power_curve(ws)
+        ws = hub_speed(w, p)
+        pc = power_curve(ws, **curve)
         pcs.append(pc)
         f[f"{p}_pc"] = pc
         f[f"{p}_ws100"] = ws
@@ -89,7 +95,7 @@ def wind_linear_cols(X: pd.DataFrame) -> list[str]:
     return [c for c in X.columns if c.endswith("_pc")] + ["mean_pc", "mean_temp"]
 
 
-def solar(w: pd.DataFrame) -> pd.DataFrame:
+def solar(w: pd.DataFrame, curve: dict | None = None) -> pd.DataFrame:
     f = {}
     elev = sun_elevation(w.index)
     f["sun_elev"] = elev

@@ -30,7 +30,7 @@ def _now_est():
 
 def forecast(kind: str, fitted: dict, report: dict, issue: pd.Timestamp) -> dict:
     w = weather.live(kind)
-    X = features.BUILD[kind](w)
+    X = features.BUILD[kind](w, report.get("power_curve"))
     targets = pd.date_range(issue + pd.Timedelta(hours=1), periods=config.HORIZON_HOURS, freq="h")
     X = X.reindex(targets)
     if X.isna().mean().mean() > 0.2:

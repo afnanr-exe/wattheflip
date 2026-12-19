@@ -74,33 +74,41 @@ def live(kind: str) -> pd.DataFrame:
 
 def history(kind: str, start: date, end: date) -> pd.DataFrame:
     """Past forecasts. Saved per point and per quarter, so a run that stops halfway
-    picks up where it left off, and reruns cost no API calls."""
+    picks up where it left off, and reruns cost no API calls. 4 downloads at a time."""
+    from concurrent.futures import ThreadPoolExecutor
+
     points, variables = _which(kind)
     config.CACHE.mkdir(parents=True, exist_ok=True)
-    frames = []
+    tag = hashlib.sha1(",".join(variables).encode()).hexdigest()[:6]
+    quarters = []
     s = date(start.year, 3 * ((start.month - 1) // 3) + 1, 1)
-    calls = 0
     while s <= end:
         e = (pd.Timestamp(s) + pd.offsets.QuarterEnd(0)).date()
-        complete = e < date.today() - timedelta(days=3)
-        parts = []
-        for name, pt in points.items():
-            tag = hashlib.sha1(",".join(variables).encode()).hexdigest()[:6]
-            path = config.CACHE / f"wx_{config.WEATHER_MODEL}_{tag}_{kind}_{name}_{s.isoformat()}.csv.gz"
-            if path.exists() and complete:
-                df = pd.read_csv(path, index_col=0, parse_dates=True)
-            else:
-                p = _params({name: pt}, variables) | {"start_date": s.isoformat(),
-                                                      "end_date": min(e, date.today()).isoformat()}
-                df = _frame(_call(HIST, p), [name], variables)
-                calls += 1
-                if complete:
-                    df.to_csv(path, compression="gzip")
-                time.sleep(1.5)     # stay well under Open-Meteo's per-minute limit
-            parts.append(df)
-        frames.append(pd.concat(parts, axis=1))
+        quarters.append((s, e))
         s = e + timedelta(days=1)
-    print(f"weather history {kind}: {calls} new requests")
+
+    def one(job):
+        (s, e), (name, pt) = job
+        complete = e < date.today() - timedelta(days=3)
+        path = config.CACHE / f"wx_{config.WEATHER_MODEL}_{tag}_{kind}_{name}_{s.isoformat()}.csv.gz"
+        if path.exists() and complete:
+            return s, name, pd.read_csv(path, index_col=0, parse_dates=True), 0
+        p = _params({name: pt}, variables) | {"start_date": s.isoformat(),
+                                              "end_date": min(e, date.today()).isoformat()}
+        df = _frame(_call(HIST, p), [name], variables)
+        if complete:
+            df.to_csv(path, compression="gzip")
+        time.sleep(1.0)       # stay well under Open-Meteo's per-minute limit
+        return s, name, df, 1
+
+    jobs = [(q, pt) for q in quarters for pt in points.items()]
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        results = list(ex.map(one, jobs))
+    calls = sum(r[3] for r in results)
+    print(f"weather history {kind}: {calls} new requests, {len(jobs) - calls} from cache")
+    frames = []
+    for s, _ in quarters:
+        frames.append(pd.concat([r[2] for r in results if r[0] == s], axis=1))
     df = pd.concat(frames).sort_index()
     df.index = pd.to_datetime(df.index, utc=True)
     return df[~df.index.duplicated(keep="last")]
