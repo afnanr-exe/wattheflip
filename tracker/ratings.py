@@ -8,6 +8,7 @@ Read on 2026-12-19 through the World Nuclear Association reactor database, which
 republishes PRIS operating details, e.g.
 https://world-nuclear.org/nuclear-reactor-database/details/DARLINGTON-1
 (pris.iaea.org redirected to a new site that we could not read directly.)
+Verified 2026-12-19 against the raw pages with `python -m tracker.check_ratings`: all match.
 
 PRIS publishes one value per year. The newest year published is 2025.
 For later years we use the newest published value and flag it on the page.
