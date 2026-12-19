@@ -83,6 +83,8 @@ def fit_lgbm(X: pd.DataFrame, y: np.ndarray):
 
 def clean_target(kind: str, X: pd.DataFrame, y: pd.Series):
     ok = y.notna() & X.notna().mean(axis=1).gt(0.8)
+    if ok.sum() < 1000:
+        raise RuntimeError(f"{kind}: only {int(ok.sum())} usable hours; check weather inputs")
     if kind == "solar":
         ok &= ~pd.Series(features.is_night(X), index=X.index)   # learn daytime only
     return X[ok], y[ok]
@@ -98,7 +100,7 @@ def finish(kind: str, X: pd.DataFrame, pred: np.ndarray) -> np.ndarray:
 def fit_both(kind: str, X: pd.DataFrame, y: pd.Series) -> dict:
     Xc, yc = clean_target(kind, X, y)
     return {
-        "regression": Ridge(features.LINEAR[kind](Xc)).fit(Xc, yc.to_numpy()),
+        "regression": Ridge([c for c in features.LINEAR[kind](Xc) if c in Xc]).fit(Xc, yc.to_numpy()),
         "lightgbm": fit_lgbm(Xc, yc.to_numpy()),
     }
 

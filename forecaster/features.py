@@ -55,7 +55,11 @@ def wind(w: pd.DataFrame) -> pd.DataFrame:
     f = {}
     pcs = []
     for p in config.WIND_POINTS:
-        ws = w[f"{p}__wind_speed_100m"]
+        # Turbine hubs in Ontario sit roughly 80 to 120 m up. Estimate 100 m speed from
+        # the 80 m and 120 m values with the usual power-law wind profile.
+        w80, w120 = w[f"{p}__wind_speed_80m"], w[f"{p}__wind_speed_120m"]
+        alpha = np.log(w120.clip(lower=0.1) / w80.clip(lower=0.1)) / np.log(120 / 80)
+        ws = w80 * (100 / 80) ** alpha.clip(-0.5, 1.0)
         pc = power_curve(ws)
         pcs.append(pc)
         f[f"{p}_pc"] = pc
@@ -63,13 +67,21 @@ def wind(w: pd.DataFrame) -> pd.DataFrame:
         f[f"{p}_gust10"] = w[f"{p}__wind_gusts_10m"]
         # wind speed ratio 100 m / 10 m: basically how "stable" the air is (bigger at night)
         f[f"{p}_shear"] = ws / w[f"{p}__wind_speed_10m"].clip(lower=0.5)
-        rad = np.radians(w[f"{p}__wind_direction_100m"])
+        rad = np.radians(w[f"{p}__wind_direction_120m"])
         f[f"{p}_dir_sin"] = np.sin(rad)
         f[f"{p}_dir_cos"] = np.cos(rad)
     f["mean_pc"] = np.nanmean(np.vstack(pcs), axis=0)
     f["mean_temp"] = w[[f"{p}__temperature_2m" for p in config.WIND_POINTS]].mean(axis=1)
     X = pd.DataFrame(f, index=w.index)
-    return X.join(_time_cols(w.index))
+    return _drop_empty(X.join(_time_cols(w.index)))
+
+
+def _drop_empty(X: pd.DataFrame) -> pd.DataFrame:
+    """Leave out any input the weather service did not send at all."""
+    empty = [c for c in X.columns if X[c].isna().all()]
+    if empty:
+        print("dropping empty inputs:", empty)
+    return X.drop(columns=empty)
 
 
 # Columns the simple regression is allowed to use (it gets the physics-shaped ones only).
@@ -88,12 +100,12 @@ def solar(w: pd.DataFrame) -> pd.DataFrame:
         f[f"{p}_dif"] = w[f"{p}__diffuse_radiation"] / 1000
         f[f"{p}_cloud"] = w[f"{p}__cloud_cover"] / 100
         f[f"{p}_temp"] = w[f"{p}__temperature_2m"]
-        # snow on panels blocks light; basically a yes/no for "more than 2 cm on the ground"
-        f[f"{p}_snow"] = (w[f"{p}__snow_depth"].fillna(0) > 0.02).astype(float)
+        # fresh snow can cover panels; basically "how much snow fell in the last 24 h" (cm)
+        f[f"{p}_snow"] = w[f"{p}__snowfall"].fillna(0).rolling(24, min_periods=1).sum()
         f[f"{p}_ghi_snow"] = f[f"{p}_ghi"] * f[f"{p}_snow"]
     f["mean_ghi"] = np.mean([f[f"{p}_ghi"] for p in config.SOLAR_POINTS], axis=0)
     X = pd.DataFrame(f, index=w.index)
-    return X.join(_time_cols(w.index))
+    return _drop_empty(X.join(_time_cols(w.index)))
 
 
 def solar_linear_cols(X: pd.DataFrame) -> list[str]:

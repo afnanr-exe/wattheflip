@@ -8,6 +8,7 @@ Both use one pinned model (config.WEATHER_MODEL) so the inputs match.
 """
 from __future__ import annotations
 
+import hashlib
 import time
 from datetime import date, timedelta
 
@@ -84,7 +85,8 @@ def history(kind: str, start: date, end: date) -> pd.DataFrame:
         complete = e < date.today() - timedelta(days=3)
         parts = []
         for name, pt in points.items():
-            path = config.CACHE / f"wx_{config.WEATHER_MODEL}_{kind}_{name}_{s.isoformat()}.csv.gz"
+            tag = hashlib.sha1(",".join(variables).encode()).hexdigest()[:6]
+            path = config.CACHE / f"wx_{config.WEATHER_MODEL}_{tag}_{kind}_{name}_{s.isoformat()}.csv.gz"
             if path.exists() and complete:
                 df = pd.read_csv(path, index_col=0, parse_dates=True)
             else:
