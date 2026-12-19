@@ -1,0 +1,79 @@
+/* Watt the Flip: locked palette and font (Dec 2026). */
+:root {
+  --base: #171012;     /* base dark (background) */
+  --panel: #221819;    /* a step up from base, for cards */
+  --line: #3a2c2e;     /* hairlines and grid */
+  --main: #e3b23c;     /* main: our forecast, primary buttons */
+  --accent: #d9622b;   /* accent: links on hover, highlights */
+  --neutral: #a89f91;  /* secondary text, baseline line */
+  --ok: #6a9f58;       /* status: good */
+  --text: #ede6d6;     /* body text, actual output line */
+  --sky: #8db4d9;      /* IESO forecast line */
+  --hall: #8e9a7e;
+  --purple: #3d2357;
+  --font: "Space Mono", ui-monospace, monospace;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { background: var(--base); color: var(--text); font-family: var(--font); line-height: 1.55; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
+a { color: var(--main); }
+a:hover { color: var(--accent); }
+main { flex: 1; width: min(100%, 72rem); margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+h1 { font-size: clamp(1.5rem, 4vw, 2.2rem); line-height: 1.2; margin: 0.5rem 0; }
+h2 { font-size: 1.25rem; margin: 2.5rem 0 0.75rem; }
+h3 { font-size: 1rem; margin: 1.5rem 0 0.5rem; }
+p { max-width: 70ch; }
+small, .muted { color: var(--neutral); }
+code { font-family: var(--font); background: var(--panel); padding: 0 0.25em; border-radius: 3px; }
+
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 1rem; top: 1rem; background: var(--main); color: var(--base); padding: 0.5rem; z-index: 10; }
+
+/* top bar */
+.top { border-bottom: 1px solid var(--line); }
+.top nav { width: min(100%, 72rem); margin: 0 auto; padding: 0.75rem 1rem; display: flex; gap: 1.25rem; align-items: center; flex-wrap: wrap; }
+.top .brand { font-weight: 700; color: var(--text); text-decoration: none; margin-right: auto; }
+.top a { text-decoration: none; }
+.top a[aria-current="page"] { text-decoration: underline; text-underline-offset: 4px; }
+.top .soon { color: var(--neutral); }
+
+footer.site { border-top: 1px solid var(--line); color: var(--neutral); font-size: 0.8rem; }
+footer.site div { width: min(100%, 72rem); margin: 0 auto; padding: 1rem; }
+footer.site p { max-width: none; margin: 0.3rem 0; }
+
+/* cards and grids */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.75rem; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 0.9rem 1rem; }
+.card .label { font-size: 0.75rem; color: var(--neutral); text-transform: uppercase; letter-spacing: 0.05em; }
+.card .big { font-size: 1.6rem; font-weight: 700; }
+.card .sub { font-size: 0.8rem; color: var(--neutral); }
+
+.slot { border: 2px dashed var(--neutral); color: var(--neutral); display: grid; place-items: center;
+        font-size: 0.8rem; aspect-ratio: 16 / 9; border-radius: 4px; }
+
+.btn { font: inherit; background: transparent; color: var(--text); border: 1px solid var(--neutral);
+       border-radius: 4px; padding: 0.5rem 0.9rem; cursor: pointer; }
+.btn:hover { border-color: var(--main); }
+.btn[aria-pressed="true"] { background: var(--main); color: var(--base); border-color: var(--main); font-weight: 700; }
+.btn:focus-visible, a:focus-visible { outline: 2px solid var(--main); outline-offset: 2px; }
+
+.tabs { display: flex; gap: 0.5rem; margin: 1rem 0; flex-wrap: wrap; }
+
+table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
+th, td { text-align: right; padding: 0.35rem 0.6rem; border-bottom: 1px solid var(--line); }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--neutral); font-weight: 400; }
+.table-wrap { overflow-x: auto; }
+
+.badge { display: inline-block; font-size: 0.7rem; border: 1px solid var(--neutral); color: var(--neutral);
+         border-radius: 999px; padding: 0 0.5rem; vertical-align: middle; }
+.note { border-left: 3px solid var(--accent); padding: 0.25rem 0 0.25rem 0.75rem; color: var(--text); }
+
+details { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 0.6rem 1rem; margin: 0.5rem 0; }
+summary { cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
