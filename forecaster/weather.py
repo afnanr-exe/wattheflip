@@ -25,7 +25,7 @@ UA = {"User-Agent": "wattheflip-forecaster (educational, non-commercial)"}
 def _call(url: str, params: dict) -> list[dict]:
     for i in range(6):
         try:
-            r = requests.get(url, params=params, headers=UA, timeout=90)
+            r = requests.get(url, params=params, headers=UA, timeout=150)
         except requests.RequestException as e:
             print(f"Open-Meteo network error ({e.__class__.__name__}), retry {i + 1}")
             time.sleep(15 * (i + 1))
@@ -80,10 +80,11 @@ def history(kind: str, start: date, end: date) -> pd.DataFrame:
     points, variables = _which(kind)
     config.CACHE.mkdir(parents=True, exist_ok=True)
     tag = hashlib.sha1(",".join(variables).encode()).hexdigest()[:6]
+    # One month per request: big requests time out on Open-Meteo's archive server.
     quarters = []
-    s = date(start.year, 3 * ((start.month - 1) // 3) + 1, 1)
+    s = date(start.year, start.month, 1)
     while s <= end:
-        e = (pd.Timestamp(s) + pd.offsets.QuarterEnd(0)).date()
+        e = (pd.Timestamp(s) + pd.offsets.MonthEnd(0)).date()
         quarters.append((s, e))
         s = e + timedelta(days=1)
 
