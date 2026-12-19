@@ -1,0 +1,141 @@
+"""Read nuclear rows from IESO's Generator Output and Capability reports.
+
+Sources (public, https://reports-public.ieso.ca/public/):
+- GenOutputCapability: one XML per day, refreshed about every hour. Per generator,
+  per hour ending (1-24, Eastern Standard Time all year): Output (MW) and
+  available capacity (AvailCapacity, MW).
+- GenOutputCapabilityMonth: one CSV per month back to May 2019. The same numbers.
+  For nuclear units the capacity row is called "Capability".
+
+Checked with real files on 2026-12-19:
+- Output and capability are hourly MW, so one hour of output equals that many MWh.
+- When a unit is shut down, IESO reports BOTH output and capability as 0.
+  So output / capability alone hides outages (it stays near 100%).
+"""
+from __future__ import annotations
+
+import csv
+import io
+import re
+import time
+import xml.etree.ElementTree as ET
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+import requests
+
+IESO = "https://reports-public.ieso.ca/public"
+EST = timezone(timedelta(hours=-5))
+UA = {"User-Agent": "wattheflip-tracker (educational, non-commercial)"}
+IMO = {"n": "http://www.theIMO.com/schema"}
+FIRST_MONTH = (2019, 5)   # oldest month file IESO keeps public (checked 2026-12-19)
+
+STATIONS = {"BRUCE": "Bruce", "DARLINGTON": "Darlington", "PICKERING": "Pickering"}
+
+
+def unit_info(gen: str) -> tuple[str, int | None]:
+    """'BRUCEA-G4' -> ('Bruce', 4). Unknown names keep their IESO name as the station."""
+    m = re.match(r"([A-Z]+?)(?:A|B)?-G(\d+)$", gen)
+    if m and m.group(1) in STATIONS:
+        return STATIONS[m.group(1)], int(m.group(2))
+    return gen.title(), None
+
+
+def get(url: str, retries: int = 4) -> requests.Response:
+    for i in range(retries):
+        try:
+            r = requests.get(url, headers=UA, timeout=60)
+            if r.status_code == 404:
+                return r
+            r.raise_for_status()
+            return r
+        except requests.RequestException:
+            if i == retries - 1:
+                raise
+            time.sleep(2 ** i * 3)
+    raise RuntimeError("unreachable")
+
+
+def he_to_utc(day: date, he: int) -> datetime:
+    """Hour ending `he` on `day` (EST) -> the END of that hour, in UTC."""
+    t = datetime(day.year, day.month, day.day, tzinfo=EST) + timedelta(hours=he)
+    return t.astimezone(timezone.utc)
+
+
+# Hourly series: {generator: {utc_end_time: (output_mw, capability_mw)}}
+Series = dict[str, dict[datetime, tuple[float | None, float | None]]]
+
+
+def parse_day_xml(content: bytes) -> tuple[Series, str | None]:
+    root = ET.fromstring(content)
+    day = date.fromisoformat(root.findtext(".//n:Date", namespaces=IMO))
+    created = root.findtext(".//n:CreatedAt", namespaces=IMO)
+    out: Series = {}
+    for g in root.iterfind(".//n:Generator", IMO):
+        if (g.findtext("n:FuelType", namespaces=IMO) or "").upper() != "NUCLEAR":
+            continue
+        name = g.findtext("n:GeneratorName", namespaces=IMO)
+
+        def hours(path: str) -> dict[int, float]:
+            res = {}
+            for e in g.iterfind(path, IMO):
+                v = e.findtext("n:EnergyMW", namespaces=IMO)
+                if v not in (None, ""):
+                    res[int(e.findtext("n:Hour", namespaces=IMO))] = float(v)
+            return res
+
+        o = hours("n:Outputs/n:Output")
+        c = hours("n:Capacities/n:AvailCapacity")
+        s = out.setdefault(name, {})
+        for he in sorted(set(o) | set(c)):
+            s[he_to_utc(day, he)] = (o.get(he), c.get(he))
+    return out, created
+
+
+def day_series(day: date) -> tuple[Series, str | None]:
+    r = get(f"{IESO}/GenOutputCapability/PUB_GenOutputCapability_{day:%Y%m%d}.xml")
+    if r.status_code == 404:
+        return {}, None
+    return parse_day_xml(r.content)
+
+
+def parse_month_csv(text: str) -> Series:
+    out: Series = {}
+    seen = set()
+    for row in csv.reader(io.StringIO(text)):
+        if len(row) < 28 or row[2] != "NUCLEAR":
+            continue
+        key = (row[0], row[1], row[3])
+        if key in seen:          # IESO sometimes repeats a line; count it once
+            continue
+        seen.add(key)
+        if row[3] not in ("Output", "Capability"):
+            continue
+        idx = 0 if row[3] == "Output" else 1
+        d = date.fromisoformat(row[0])
+        s = out.setdefault(row[1], {})
+        for h in range(24):
+            v = row[4 + h].strip()
+            if v == "":
+                continue
+            t = he_to_utc(d, h + 1)
+            pair = list(s.get(t, (None, None)))
+            pair[idx] = float(v)
+            s[t] = (pair[0], pair[1])
+    return out
+
+
+def month_series(year: int, month: int, cache: Path, refresh: bool = False) -> Series:
+    """One month of hourly nuclear data. Months that ended over 40 days ago are
+    cached on disk and not downloaded again (IESO may still revise recent months)."""
+    cache.mkdir(parents=True, exist_ok=True)
+    name = f"PUB_GenOutputCapabilityMonth_{year}{month:02d}.csv"
+    path = cache / name
+    edge = date.today() - timedelta(days=40)
+    recent = (year, month) >= (edge.year, edge.month)
+    if refresh or recent or not path.exists():
+        r = get(f"{IESO}/GenOutputCapabilityMonth/{name}")
+        if r.status_code == 404:
+            return {}
+        path.write_text(r.text)
+    return parse_month_csv(path.read_text())

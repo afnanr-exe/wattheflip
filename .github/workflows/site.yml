@@ -28,7 +28,7 @@ jobs:
     # Data refresh on the schedule, on "Run workflow", and on test branches.
     if: github.event_name != 'push' || github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 90     # a full forecaster retrain can take a while
     env:
       PYTHONUNBUFFERED: "1"
     steps:
@@ -38,21 +38,39 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      # Raw IESO month files and past weather, so reruns cost no API calls.
+      # Tracker: old IESO month files never change, so one cache per month is enough.
+      - id: month
+        run: echo "m=$(date -u +%Y%m)" >> "$GITHUB_OUTPUT"
+      - id: trkcache
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/tracker
+          key: tracker-raw-${{ steps.month.outputs.m }}
+          restore-keys: tracker-raw-
+      - name: Run nuclear tracker
+        run: python -m tracker.run
+      - uses: actions/cache/save@v4
+        if: always() && steps.trkcache.outputs.cache-hit != 'true'
+        with:
+          path: .cache/tracker
+          key: tracker-raw-${{ steps.month.outputs.m }}
+      # Forecaster: raw IESO month files and past weather, so reruns cost no API calls.
       - uses: actions/cache/restore@v4
         with:
           path: .cache/forecaster
           key: forecaster-raw-${{ github.run_id }}
           restore-keys: forecaster-raw-
       - name: Run forecaster
+        # If the weather service is down, still save the tracker data below.
+        continue-on-error: true
         run: |
           if [ "${{ inputs.retrain }}" = "true" ]; then
             python -m forecaster.run_daily --train
           else
             python -m forecaster.run_daily
           fi
-      # Save new downloads even if the run stops early. Skip when nothing new was
-      # downloaded (most hourly runs), so caches don't pile up.
+      # Save new weather downloads even if the run stops early. Skip when nothing new
+      # was downloaded (most hourly runs), so caches don't pile up.
       - id: newfiles
         if: always()
         run: echo "n=$(find .cache/forecaster -name 'wx_*' -newer requirements.txt -type f 2>/dev/null | wc -l)" >> "$GITHUB_OUTPUT"
@@ -62,10 +80,11 @@ jobs:
           path: .cache/forecaster
           key: forecaster-raw-${{ github.run_id }}
       - name: Save results
+        if: always()
         run: |
           git config user.name "wattheflip-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/forecaster
+          git add data/tracker data/forecaster
           if git diff --cached --quiet; then
             echo "Nothing new"
           else
@@ -76,7 +95,7 @@ jobs:
 
   build:
     needs: update
-    if: always() && (needs.update.result == 'success' || needs.update.result == 'skipped')
+    if: always() && needs.update.result != 'cancelled'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -94,7 +113,8 @@ jobs:
 
   deploy:
     needs: build
-    if: github.ref == 'refs/heads/main'
+    # always(): on a push to main the update job is skipped, which would skip this too.
+    if: always() && needs.build.result == 'success' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
