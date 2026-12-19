@@ -19,6 +19,10 @@ const soon = ["Learn", "Careers", "Game", "About"];
   <title>{title} | Watt the Flip</title>
   <meta name="description" content={description} />
   <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+  <script is:inline>
+    // Set the theme before the page paints, so there is no flash. Saved in this browser only.
+    try { if (localStorage.getItem("theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -27,6 +31,7 @@ const soon = ["Learn", "Careers", "Game", "About"];
       <a class="brand" href="/">Watt the Flip</a>
       {nav.map((n) => <a href={n.href} aria-current={current === n.key ? "page" : undefined}>{n.label}</a>)}
       {soon.map((s) => <span class="soon" title="Coming soon">{s}</span>)}
+      <button class="theme" id="theme" type="button" aria-pressed="false">Dark mode</button>
     </nav>
   </header>
   <main id="main"><slot /></main>
@@ -37,5 +42,19 @@ const soon = ["Learn", "Careers", "Game", "About"];
       <p>Grid data: <a href="https://www.ieso.ca/">IESO</a> public reports. Weather: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Code: MIT.</p>
     </div>
   </footer>
+  <script is:inline>
+    (function () {
+      var b = document.getElementById("theme"), root = document.documentElement;
+      function sync() { var d = root.dataset.theme === "dark"; b.setAttribute("aria-pressed", String(d)); b.textContent = d ? "Light mode" : "Dark mode"; }
+      sync();
+      b.addEventListener("click", function () {
+        var d = root.dataset.theme !== "dark";
+        if (d) root.dataset.theme = "dark"; else delete root.dataset.theme;
+        try { localStorage.setItem("theme", d ? "dark" : "light"); } catch (e) {}
+        sync();
+        window.dispatchEvent(new Event("themechange"));
+      });
+    })();
+  </script>
 </body>
 </html>

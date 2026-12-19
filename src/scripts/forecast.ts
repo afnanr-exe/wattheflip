@@ -4,10 +4,18 @@ import "uplot/dist/uPlot.min.css";
 type Kind = "wind" | "solar";
 
 const TZ = "America/Toronto";
-const C = {
-  ours: "#e3b23c", ieso: "#8db4d9", actual: "#ede6d6", base: "#a89f91",
-  grid: "#3a2c2e", axis: "#a89f91", ok: "#6a9f58",
-};
+// Colours come from the site's CSS variables, so they follow the light / dark toggle.
+const C = { ours: "", ieso: "", actual: "", base: "", grid: "", axis: "", ok: "" };
+function readColours() {
+  const cs = getComputedStyle(document.documentElement);
+  const v = (n: string) => cs.getPropertyValue(n).trim();
+  Object.assign(C, {
+    ours: v("--c-ours"), ieso: v("--c-ieso"), actual: v("--c-actual"), base: v("--c-base"),
+    grid: v("--line"), axis: v("--neutral"), ok: v("--ok"),
+  });
+}
+readColours();
+addEventListener("themechange", () => { readColours(); if (latest) { render(); renderPoll(); } });
 const NAMES: Record<string, string> = {
   ours: "Watt the Flip model", ieso: "IESO forecast", persistence: "Same hour yesterday",
   lightgbm: "LightGBM", regression: "Regression",
