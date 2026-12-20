@@ -11,7 +11,7 @@ function readColours() {
   const v = (n: string) => cs.getPropertyValue(n).trim();
   Object.assign(C, {
     ours: v("--e-ink"), ieso: v("--c-ieso"), actual: v("--c-actual"), base: v("--c-base"),
-    grid: v("--line"), axis: v("--neutral"), ok: v("--ok"),
+    grid: v("--c-base") + "66", axis: v("--neutral"), ok: v("--ok"),
   });
 }
 applyKind();
@@ -146,8 +146,8 @@ function xLabel(t: number) {
 function axes(yLabel: string): uPlot.Axis[] {
   const base = { stroke: C.axis, grid: { stroke: C.grid, width: 1 }, ticks: { stroke: C.grid, width: 1 }, font: "12px Space Mono" };
   return [
-    { ...base, space: 70, incrs: [3600 * 3, 3600 * 6, 3600 * 12, 86400], values: (_u, ts) => ts.map(xLabel) },
-    { ...base, label: yLabel, labelFont: "12px Space Mono", size: 70, values: (_u, vs) => vs.map((v) => v.toLocaleString("en-CA")) },
+    { ...base, space: 45, incrs: [3600 * 3, 3600 * 6, 3600 * 12, 86400], values: (_u, ts) => ts.map(xLabel) },
+    { ...base, label: yLabel, labelFont: "12px Space Mono", size: 70, space: 28, values: (_u, vs) => vs.map((v) => v.toLocaleString("en-CA")) },
   ];
 }
 
@@ -493,8 +493,8 @@ function rolling(a: (number | null)[], n = 7) {
 function dateAxes(yLabel: string, yFmt: (v: number) => string): uPlot.Axis[] {
   const base = { stroke: C.axis, grid: { stroke: C.grid, width: 1 }, ticks: { stroke: C.grid, width: 1 }, font: "12px Space Mono" };
   return [
-    { ...base, space: 80, values: (_u, ts) => ts.map((t) => new Date(t * 1000).toLocaleDateString("en-CA", { timeZone: TZ, month: "short", day: "numeric" })) },
-    { ...base, label: yLabel, labelFont: "12px Space Mono", size: 60, values: (_u, vs) => vs.map(yFmt) },
+    { ...base, space: 60, values: (_u, ts) => ts.map((t) => new Date(t * 1000).toLocaleDateString("en-CA", { timeZone: TZ, month: "short", day: "numeric" })) },
+    { ...base, label: yLabel, labelFont: "12px Space Mono", size: 60, space: 28, values: (_u, vs) => vs.map(yFmt) },
   ];
 }
 

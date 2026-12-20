@@ -18,7 +18,7 @@ import Base from "../../layouts/Base.astro";
     <li><span class="sw ours"></span><strong>Our forecast</strong>: our model's guess.</li>
     <li><span class="sw ieso"></span><strong>IESO forecast</strong>: the official guess from the IESO, the organisation that runs Ontario's power grid.</li>
       </ul>
-  <div id="chart" style="width:100%"></div>
+  <div class="chart-box"><div id="chart" style="width:100%"></div></div>
   <p class="muted">Plain part: hours that already happened, with what earlier forecasts said about them. Shaded part: the new forecast for what comes next. MW = megawatts, basically how much power is flowing.</p>
   <p class="muted" id="stamp">Loading forecast...</p>
   <div class="cards" id="stats" aria-live="polite"></div>
@@ -36,7 +36,7 @@ import Base from "../../layouts/Base.astro";
   <p class="muted"><span class="sw base"></span> <strong>Lazy guess</strong> = "same as this hour yesterday". Any real forecast should beat it.</p>
   <h3 id="daily-title">Daily miss over the past year</h3>
   <p class="muted">Each point is one day's average miss (7 day average, to smooth the noise), for our forecast and for the lazy guess.</p>
-  <div id="daily-chart" style="width:100%"></div>
+  <div class="chart-box"><div id="daily-chart" style="width:100%"></div></div>
 
   <h3 id="bt-title">Our forecast vs Actual, hour by hour</h3>
   <p class="muted">A fair test: for each month, the model learned only from earlier data, then predicted that month blind. Pick a time range.</p>
@@ -45,7 +45,7 @@ import Base from "../../layouts/Base.astro";
     <button class="btn" data-range="30" aria-pressed="true">Month</button>
     <button class="btn" data-range="365" aria-pressed="false">Year</button>
   </div>
-  <div id="bt-chart" style="width:100%"></div>
+  <div class="chart-box"><div id="bt-chart" style="width:100%"></div></div>
 
   <h2>Call it</h2>
   <p>Who will be closer to Actual over this forecast's 48 hours: our model, or the IESO? Pick one. The score updates every hour.</p>
@@ -67,7 +67,7 @@ import Base from "../../layouts/Base.astro";
     <div class="table-wrap"><table id="score-table"></table></div>
     <h3 id="lead-title">Live miss by forecast hour</h3>
     <p class="muted" id="lead-note"></p>
-    <div id="lead-chart" style="width:100%"></div>
+    <div class="chart-box"><div id="lead-chart" style="width:100%"></div></div>
     <h3>Recent matches</h3>
     <div class="table-wrap"><table id="matches-table"></table></div>
   </details>
@@ -103,6 +103,7 @@ import Base from "../../layouts/Base.astro";
   .sw.ieso { border-color: var(--c-ieso); border-top-style: dashed; }
   .sw.base { border-color: var(--c-base); border-top-style: dotted; }
   #acc .card .big { font-size: 2rem; }
+  .chart-box { border: 1px solid var(--c-base); border-radius: 8px; padding: .75rem .5rem .25rem; margin: .75rem 0; background: var(--card, transparent); }
   details > summary { cursor: pointer; margin: 1rem 0; }
 </style>
 
