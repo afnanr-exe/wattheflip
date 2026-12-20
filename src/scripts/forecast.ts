@@ -11,18 +11,20 @@ function readColours() {
   const v = (n: string) => cs.getPropertyValue(n).trim();
   Object.assign(C, {
     ours: v("--e-ink"), ieso: v("--c-ieso"), actual: v("--c-actual"), base: v("--c-base"),
-    grid: v("--line"), axis: v("--neutral"), ok: v("--ok"),
+    grid: v("--c-base") + "66", axis: v("--neutral"), ok: v("--ok"),
   });
 }
 applyKind();
 readColours();
 addEventListener("themechange", () => { readColours(); if (latest) { render(); renderPoll(); } });
 const NAMES: Record<string, string> = {
-  ours: "Watt the Flip model", ieso: "IESO forecast", persistence: "Same hour yesterday",
+  ours: "Our forecast", ieso: "IESO forecast", persistence: "Lazy guess",
   lightgbm: "LightGBM", regression: "Regression",
 };
 
 let latest: any = null;
+const backtests: Record<string, any> = {};
+let range = 30;
 let board: any = null;
 let kind: Kind = new URLSearchParams(location.search).get("kind") === "solar" ? "solar" : "wind";
 
@@ -68,22 +70,34 @@ async function load() {
   }
   const st = $("stamp");
   st.replaceChildren(
-    el("span", `Forecast starts from: ${fmtTime(latest.issued_utc)}`), el("br"),
-    el("span", `Scores updated: ${fmtTime(latest.generated_utc)}`), el("br"),
+    el("span", `Guess made at: ${fmtTime(latest.issued_utc)}`), el("br"),
+    el("span", `Real data last added: ${fmtTime(latest.generated_utc)}`), el("br"),
     el("span", latest.ieso_issued_est
-      ? `IESO forecast used: issued ${latest.ieso_issued_est.replace("T", " ").slice(0, 16)} EST`
+      ? `IESO guess we compare with: made ${latest.ieso_issued_est.replace("T", " ").slice(0, 16)} EST`
       : "IESO forecast for today: not found"));
   if (latest.late) {
     st.append(el("br"), el("strong", "This forecast was made late (after 8:00 AM), so it is shown but not scored."));
   }
+  await loadBacktest();
   render();
   renderPoll();
+}
+
+async function loadBacktest() {
+  if (backtests[kind] !== undefined) return;
+  try {
+    const r = await fetch(`/data/forecaster/backtest_${kind}.json`, { cache: "no-cache" });
+    backtests[kind] = r.ok ? await r.json() : null;
+  } catch { backtests[kind] = null; }
 }
 
 function render() {
   charts.forEach((c) => c.destroy());
   charts = [];
   const k = latest.kinds[kind];
+  renderAccuracy(backtests[kind]);
+  renderDaily(backtests[kind]);
+  renderBacktest(backtests[kind]);
   renderStats(k);
   renderMainChart(k);
   renderScore();
@@ -96,20 +110,23 @@ function render() {
 function renderStats(k: any) {
   const box = $("stats");
   box.replaceChildren();
-  const ours: number[] = k.ours_mw;
-  const peak = Math.max(...ours);
-  const peakAt = k.times[ours.indexOf(peak)];
-  const avg = ours.reduce((s, v) => s + v, 0) / ours.length;
-  const ie = k.ieso_mw.filter((v: number | null) => v != null) as number[];
-  const ieAvg = ie.length ? ie.reduce((s, v) => s + v, 0) / ie.length : null;
-  const card = (label: string, big: string, sub: string) => {
+  const ours = k.ours_mw as number[];
+  const ie = k.ieso_mw as (number | null)[];
+  const avg = (a: (number | null)[]) => { const v = a.filter((x) => x != null) as number[]; return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
+  const peak = (a: (number | null)[]) => { let m = -1, at = -1; a.forEach((v, i) => { if (v != null && v > m) { m = v; at = i; } }); return at < 0 ? null : { mw: m, t: k.times[at] }; };
+  const card = (label: string, a: string, b: string, sub: string) => {
     const c = el("div", undefined, "card");
-    c.append(el("div", label, "label"), el("div", big, "big"), el("div", sub, "sub"));
+    const big = el("div", undefined, "big");
+    big.append(el("span", a), el("span", "  vs  ", "muted"), el("span", b));
+    c.append(el("div", label, "label"), big, el("div", sub, "sub"));
     box.append(c);
   };
-  card("Our 48 h average", fmtMW(avg), `${pct((avg / k.capacity_mw) * 100, 0)} of ${fmtMW(k.capacity_mw)} available`);
-  card("Our peak", fmtMW(peak), fmtTime(peakAt));
-  card("IESO 48 h average", fmtMW(ieAvg), ieAvg == null ? "not available" : `difference: ${fmtMW(avg - ieAvg)}`);
+  card("Average, next 48 h", fmtMW(avg(ours)), fmtMW(avg(ie)), "Ours vs IESO");
+  const po = peak(ours), pi = peak(ie);
+  card("Highest hour, next 48 h", fmtMW(po?.mw), fmtMW(pi?.mw),
+    `Ours at ${po ? fmtTime(po.t) : "n/a"}, IESO at ${pi ? fmtTime(pi.t) : "n/a"}`);
+  card("Farms' full capacity", fmtMW(k.capacity_mw), "", "If every farm ran flat out (latest IESO value)");
+  (box.lastChild as HTMLElement).querySelector(".big")!.replaceChildren(el("span", fmtMW(k.capacity_mw)));
 }
 
 // ---------------------------------------------------------------- main chart
@@ -129,8 +146,8 @@ function xLabel(t: number) {
 function axes(yLabel: string): uPlot.Axis[] {
   const base = { stroke: C.axis, grid: { stroke: C.grid, width: 1 }, ticks: { stroke: C.grid, width: 1 }, font: "12px Space Mono" };
   return [
-    { ...base, space: 70, incrs: [3600 * 3, 3600 * 6, 3600 * 12, 86400], values: (_u, ts) => ts.map(xLabel) },
-    { ...base, label: yLabel, labelFont: "12px Space Mono", size: 70, values: (_u, vs) => vs.map((v) => v.toLocaleString("en-CA")) },
+    { ...base, space: 45, incrs: [3600 * 3, 3600 * 6, 3600 * 12, 86400], values: (_u, ts) => ts.map(xLabel) },
+    { ...base, label: yLabel, labelFont: "12px Space Mono", size: 70, space: 28, values: (_u, vs) => vs.map((v) => v.toLocaleString("en-CA")) },
   ];
 }
 
@@ -146,11 +163,15 @@ function renderMainChart(k: any) {
   };
   const xs = times.map(toSec);
   const actual = col(k.actual_times, k.actual_mw);
+  // before the forecast starts, show what the earlier forecasts said for those hours
   const ours = col(k.times, k.ours_mw);
   const ieso = col(k.times, k.ieso_mw);
+  (k.past_ours_mw ?? []).forEach((v: number | null, i: number) => { const j = idx.get(k.actual_times[i])!; if (ours[j] == null) ours[j] = v; });
+  (k.past_ieso_mw ?? []).forEach((v: number | null, i: number) => { const j = idx.get(k.actual_times[i])!; if (ieso[j] == null) ieso[j] = v; });
   const now = Date.now() / 1000;
+  const issue = toSec(latest.issued_utc);
 
-  $("chart-title").textContent = `${kind === "wind" ? "Wind" : "Solar"}: forecast vs IESO vs actual`;
+  $("chart-title").textContent = `${cap(kind)}: next 48 hours`;
   const opts: uPlot.Options = {
     width: width("chart"), height: 340,
     cursor: { points: { size: 8 } },
@@ -164,15 +185,36 @@ function renderMainChart(k: any) {
     ],
     hooks: {
       draw: [(u) => {
+        // Shade the forecast part, and label both sides of the line.
+        const ctx = u.ctx;
+        const dpr = devicePixelRatio;
+        const fx = Math.max(u.bbox.left, u.valToPos(issue, "x", true));
+        ctx.save();
+        ctx.fillStyle = C.grid; ctx.globalAlpha = 0.35;
+        ctx.fillRect(fx, u.bbox.top, u.bbox.left + u.bbox.width - fx, u.bbox.height);
+        ctx.globalAlpha = 1; ctx.fillStyle = C.axis; ctx.font = `${12 * dpr}px Space Mono`;
+        ctx.textAlign = "right"; ctx.fillText("happened  ", fx, u.bbox.top + 14 * dpr);
+        ctx.textAlign = "left"; ctx.fillText("  forecast", fx, u.bbox.top + 14 * dpr);
+        // Name each line right on the chart, at its last point.
+        ctx.font = `bold ${12 * dpr}px Space Mono`; ctx.textAlign = "right";
+        const lastY: number[] = [];
+        ([[1, "Actual", C.actual], [2, "Ours", C.ours], [3, "IESO", C.ieso]] as [number, string, string][]).forEach(([si, name, colr]) => {
+          const d = u.data[si] as (number | null)[];
+          let i = d.length - 1; while (i >= 0 && d[i] == null) i--;
+          if (i < 0) return;
+          const px = u.valToPos(u.data[0][i], "x", true);
+          let py = u.valToPos(d[i] as number, "y", true) - 6 * dpr;
+          for (const y of lastY) if (Math.abs(py - y) < 14 * dpr) py = y - 14 * dpr;
+          lastY.push(py);
+          ctx.fillStyle = colr; ctx.fillText(name, px - 4 * dpr, py);
+        });
+        ctx.restore();
         // "now" line, so the reader sees where forecast meets reality
         const x = u.valToPos(now, "x", true);
         if (x < u.bbox.left || x > u.bbox.left + u.bbox.width) return;
-        const ctx = u.ctx;
         ctx.save();
         ctx.strokeStyle = C.base; ctx.setLineDash([2, 4]); ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(x, u.bbox.top); ctx.lineTo(x, u.bbox.top + u.bbox.height); ctx.stroke();
-        ctx.fillStyle = C.base; ctx.font = `${12 * devicePixelRatio}px Space Mono`;
-        ctx.fillText("now", x + 4 * devicePixelRatio, u.bbox.top + 14 * devicePixelRatio);
         ctx.restore();
       }],
     },
@@ -271,7 +313,7 @@ function renderMatches() {
     t.append(r);
   }
 }
-const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+function cap(s: string) { return s[0].toUpperCase() + s.slice(1); }
 
 // ---------------------------------------------------------------- poll ("Call it")
 
@@ -280,8 +322,9 @@ const picks = (): Record<string, "ours" | "ieso"> => {
   try { return JSON.parse(localStorage.getItem(PICKS_KEY) || "{}"); } catch { return {}; }
 };
 
+// One match per issued forecast, keyed by its issue time (shared with the home page).
 function today(): string {
-  return latest.issued_utc.slice(0, 10);
+  return latest.issued_utc;
 }
 
 function renderPoll() {
@@ -298,7 +341,7 @@ function renderPoll() {
     return;
   }
   document.querySelectorAll<HTMLButtonElement>("[data-pick]").forEach((b) => { b.disabled = false; });
-  const m = (board?.matches ?? []).find((x: any) => x.day === today());
+  const m = (board?.matches ?? []).find((x: any) => x.issued_utc === today());
   const scoreCard = (who: "ours" | "ieso") => {
     const c = el("div", undefined, "card");
     const w = m?.wind?.[`${who}_mae`], s = m?.solar?.[`${who}_mae`];
@@ -322,7 +365,7 @@ function renderPoll() {
   // your record over finished matches
   let win = 0, loss = 0;
   for (const x of board?.matches ?? []) {
-    const pk = p[x.day];
+    const pk = p[x.issued_utc];
     if (!pk || !x.done || !x.leader || x.leader === "tie") continue;
     if (pk === x.leader) win++; else loss++;
   }
@@ -344,6 +387,13 @@ document.querySelectorAll<HTMLButtonElement>("[data-kind]").forEach((b) =>
     history.replaceState(null, "", `?kind=${kind}`);
     applyKind();
     readColours();
+    if (latest) loadBacktest().then(render);
+  }));
+
+document.querySelectorAll<HTMLButtonElement>("[data-range]").forEach((b) =>
+  b.addEventListener("click", () => {
+    range = Number(b.dataset.range);
+    document.querySelectorAll("[data-range]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     if (latest) render();
   }));
 
@@ -355,17 +405,141 @@ function renderModelCard(k: any) {
   box.append(el("div", `Model card: ${kind}`, "label"));
   const ul = el("ul");
   const li = (t: string) => ul.append(el("li", t));
-  li(`Shown model: ${NAMES[k.shown_model]} (won the 6 month test).`);
+  li(`Model in use: ${NAMES[k.shown_model]} (smaller miss in testing).`);
   li(`Weather source: ${k.weather_model ?? "gem_seamless"} via Open-Meteo.`);
   li(`Last trained: ${k.trained_utc ? fmtTime(k.trained_utc) : "n/a"}.`);
   li(`Available capacity used: ${fmtMW(k.capacity_mw)} (latest IESO value).`);
   box.append(ul);
   if (k.top_inputs?.length) {
-    box.append(el("div", "What LightGBM leans on most (share of its learning):", "sub"));
+    box.append(el("div", "What the model leans on most:", "sub"));
+    const groups = new Map<string, number>();
+    for (const t of k.top_inputs) groups.set(plainInput(t.input), (groups.get(plainInput(t.input)) ?? 0) + t.share);
     const ol = el("ol");
-    for (const t of k.top_inputs) ol.append(el("li", `${t.input.replaceAll("_", " ")}: ${(t.share * 100).toFixed(0)}%`));
+    [...groups].sort((a, b) => b[1] - a[1]).slice(0, 5)
+      .forEach(([n, v]) => ol.append(el("li", `${n}: ${Math.max(1, Math.round(v * 100))}%`)));
     box.append(ol);
   }
+}
+
+// Model input names, in plain words (regions are merged into one line).
+function plainInput(name: string): string {
+  const rules: [RegExp, string][] = [
+    [/^mean_pc_rho$/, "Wind power estimate, adjusted for air density"],
+    [/^mean_pc$|_pc$/, "Wind power estimate (from the turbine curve)"],
+    [/_ws100$/, "Wind speed at turbine height"],
+    [/_gust10$/, "Wind gusts"],
+    [/_shear$/, "Calm vs mixed air (wind speed high up vs at ground)"],
+    [/_dir_(sin|cos)$/, "Wind direction"],
+    [/^density$/, "Air density"],
+    [/^icing_share$/, "Icing weather"],
+    [/^mean_temp$|_temp$/, "Temperature"],
+    [/^mean_ghi$|_ghi$/, "Sunlight reaching the ground"],
+    [/_dir$/, "Direct sunlight"],
+    [/_dif$/, "Hazy (diffuse) sunlight"],
+    [/_cloud$/, "Cloud cover"],
+    [/^sun_(elev|up)$/, "Height of the sun"],
+    [/^hour_/, "Time of day"],
+    [/^doy_/, "Time of year"],
+  ];
+  for (const [re, label] of rules) if (re.test(name)) return label;
+  return name.replaceAll("_", " ");
+}
+
+// ---------------------------------------------------------------- accuracy (year test + live)
+
+function renderAccuracy(bt: any) {
+  const box = $("acc");
+  box.replaceChildren();
+  $("acc-title").textContent = `How accurate is our ${kind} forecast?`;
+  const card = (label: string, big: string, sub: string) => {
+    const c = el("div", undefined, "card");
+    c.append(el("div", label, "label"), el("div", big, "big"), el("div", sub, "sub"));
+    box.append(c);
+  };
+  if (bt?.overall_12m) {
+    const o = bt.overall_12m;
+    const better = (1 - o.ours / o.persistence) * 100;
+    card("Past 12 months: our miss", pct(o.ours),
+      `Lazy guess missed by ${pct(o.persistence)}. Ours is ${better.toFixed(0)}% smaller.`);
+  } else {
+    card("Past 12 months", "loading", "Year test results are not published yet.");
+  }
+  const live = board?.by_lead?.[kind];
+  if (live?.days_scored) {
+    const s = live.all.summary;
+    card(`Live: ${live.days_scored} finished forecast${live.days_scored === 1 ? "" : "s"}`,
+      `${pct(s.ours?.mae)} vs ${pct(s.ieso?.mae)}`, "Our miss vs the IESO's, scored on real data after launch.");
+  } else {
+    const m = (board?.matches ?? []).slice(-1)[0];
+    const k = m?.[kind];
+    card("Live since launch",
+      k?.ours_mae != null ? `${pct(k.ours_mae)} vs ${pct(k.ieso_mae)}` : "starting",
+      k?.ours_mae != null ? `Our miss vs the IESO's so far (${k.hours_scored} of 48 hours scored).`
+        : "The first live match started Dec 19, 2026. Scores come in every hour.");
+  }
+  $("acc-note").textContent = bt?.range
+    ? `Year test: ${bt.range[0]} to ${bt.range[1]}. Each month was predicted by a model that only learned from earlier data.`
+    : "";
+}
+
+const daySec = (d: string) => Date.parse(`${d}T17:00:00Z`) / 1000;   // noon in Toronto
+function rolling(a: (number | null)[], n = 7) {
+  return a.map((_, i) => {
+    const w = a.slice(Math.max(0, i - n + 1), i + 1).filter((v) => v != null) as number[];
+    return w.length >= Math.min(4, i + 1) ? w.reduce((s, v) => s + v, 0) / w.length : null;
+  });
+}
+
+function dateAxes(yLabel: string, yFmt: (v: number) => string): uPlot.Axis[] {
+  const base = { stroke: C.axis, grid: { stroke: C.grid, width: 1 }, ticks: { stroke: C.grid, width: 1 }, font: "12px Space Mono" };
+  return [
+    { ...base, space: 60, values: (_u, ts) => ts.map((t) => new Date(t * 1000).toLocaleDateString("en-CA", { timeZone: TZ, month: "short", day: "numeric" })) },
+    { ...base, label: yLabel, labelFont: "12px Space Mono", size: 60, space: 28, values: (_u, vs) => vs.map(yFmt) },
+  ];
+}
+
+function renderDaily(bt: any) {
+  const box = $("daily-chart");
+  box.replaceChildren();
+  if (!bt?.daily_mae) return;
+  const d = bt.daily_mae;
+  const xs = d.dates.map(daySec);
+  charts.push(new uPlot({
+    width: width("daily-chart"), height: 260,
+    cursor: { points: { size: 8 } },
+    scales: { x: { time: true }, y: { range: (_u, _lo, hi) => [0, Math.max(hi * 1.1, 1)] } },
+    axes: dateAxes("Miss, % of capacity", (v) => `${v}%`),
+    series: [
+      { value: (_u, v) => (v == null ? "" : new Date(v * 1000).toLocaleDateString("en-CA", { timeZone: TZ, month: "short", day: "numeric", year: "numeric" })) },
+      { label: NAMES.ours, stroke: C.ours, width: 2, value: (_u, v) => pct(v) },
+      { label: NAMES.persistence, stroke: C.base, width: 2, dash: [2, 4], value: (_u, v) => pct(v) },
+    ],
+  }, [xs, rolling(d.ours), rolling(d.persistence)] as uPlot.AlignedData, box));
+}
+
+function renderBacktest(bt: any) {
+  const box = $("bt-chart");
+  box.replaceChildren();
+  if (!bt?.hourly) { box.append(el("p", "Year test results are not published yet.", "muted")); return; }
+  const h = bt.hourly;
+  const n = h.actual.length;
+  const from = Math.max(0, n - range * 24);
+  const t0 = toSec(h.start);
+  const xs: number[] = [];
+  for (let i = from; i < n; i++) xs.push(t0 + i * h.step_s);
+  const cut = (a: (number | null)[]) => a.slice(from).map((v) => (v == null ? null : v * 100));
+  $("bt-title").textContent = `${cap(kind)}: our forecast vs Actual, hour by hour`;
+  charts.push(new uPlot({
+    width: width("bt-chart"), height: 300,
+    cursor: { points: { size: 8 } },
+    scales: { x: { time: true }, y: { range: [0, 100] } },
+    axes: dateAxes("% of capacity", (v) => `${v}%`),
+    series: [
+      { value: (_u, v) => (v == null ? "" : fmtTime(v * 1000)) },
+      { label: "Actual", stroke: C.actual, width: range > 60 ? 1 : 2, value: (_u, v) => pct(v, 0) },
+      { label: NAMES.ours, stroke: C.ours, width: range > 60 ? 1 : 2, value: (_u, v) => pct(v, 0) },
+    ],
+  }, [xs, cut(h.actual), cut(h.ours)] as uPlot.AlignedData, box));
 }
 
 let resizeTimer = 0;

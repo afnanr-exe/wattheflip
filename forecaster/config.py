@@ -52,6 +52,10 @@ WEATHER_MODEL = "gem_seamless"       # Environment and Climate Change Canada GEM
 # so snow is left out for now.
 WIND_VARS = ["wind_speed_80m", "wind_speed_120m", "wind_direction_120m",
              "wind_speed_10m", "wind_gusts_10m", "temperature_2m"]
+# Extra wind inputs, saved separately so the older cache stays valid.
+# Pressure + temperature give air density (denser cold air = more power at the same speed).
+# Humidity + temperature flag icing weather (ice on blades cuts output in Ontario winters).
+WIND_EXTRA = ["surface_pressure", "relative_humidity_2m"]
 SOLAR_VARS = ["shortwave_radiation", "direct_radiation", "diffuse_radiation",
               "cloud_cover", "temperature_2m"]
 
