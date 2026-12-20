@@ -8,7 +8,7 @@
   /* base */
   --base: #ffffff;      /* page: clear white (Afnan: no cream/yellowish) */
   --panel: #ffffff;     /* cards */
-  --sunk: #f2f3f5;      /* tracks, strips */
+  --sunk: #f1e6e8;      /* tracks, strips: pastel ash rose (Afnan, Dec 20) */
   --line: #e4e6ea;      /* hairlines */
   --text: #171012;      /* ink = locked base dark */
   --neutral: #575a61;   /* secondary text */
@@ -34,8 +34,6 @@
   --r: 10px;
   color-scheme: light;
 }
-/* pastel ash rose variant */
-html[data-tone="rose"]:not([data-theme="dark"]) { --base: #f6eff0; --sunk: #ecdfe1; --line: #e2d3d6; --neutral: #5e5559; --off: #ab9ea2; }
 [data-energy="wind"]  { --e: var(--wind); --e-ink: var(--wind-ink); --e-tint: var(--wind-tint); }
 [data-energy="solar"] { --e: var(--sol);  --e-ink: var(--sol-ink);  --e-tint: var(--sol-tint); --btn-text: #171012; }
 [data-energy="hydro"] { --e: var(--hyd);  --e-ink: var(--hyd-ink);  --e-tint: var(--hyd-tint); }
