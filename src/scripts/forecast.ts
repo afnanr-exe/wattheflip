@@ -57,11 +57,14 @@ async function load() {
   }
   const st = $("stamp");
   st.replaceChildren(
-    el("span", `Forecast made: ${fmtTime(latest.issued_utc)}`), el("br"),
+    el("span", `Forecast starts from: ${fmtTime(latest.issued_utc)}`), el("br"),
     el("span", `Scores updated: ${fmtTime(latest.generated_utc)}`), el("br"),
     el("span", latest.ieso_issued_est
       ? `IESO forecast used: issued ${latest.ieso_issued_est.replace("T", " ").slice(0, 16)} EST`
       : "IESO forecast for today: not found"));
+  if (latest.late) {
+    st.append(el("br"), el("strong", "This forecast was made late (after 8:00 AM), so it is shown but not scored."));
+  }
   render();
   renderPoll();
 }
@@ -278,6 +281,12 @@ function renderPoll() {
   });
   const box = $("match");
   box.replaceChildren();
+  if (latest.late) {
+    box.append(el("p", "No match today: this forecast was made late, so it can't be scored fairly. The next match starts with tomorrow's 6:00 AM forecast."));
+    document.querySelectorAll<HTMLButtonElement>("[data-pick]").forEach((b) => { b.disabled = true; });
+    return;
+  }
+  document.querySelectorAll<HTMLButtonElement>("[data-pick]").forEach((b) => { b.disabled = false; });
   const m = (board?.matches ?? []).find((x: any) => x.day === today());
   const scoreCard = (who: "ours" | "ieso") => {
     const c = el("div", undefined, "card");

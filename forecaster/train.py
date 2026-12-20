@@ -30,7 +30,7 @@ def fit_curve(w: pd.DataFrame, y: pd.Series) -> dict:
     ok = y.notna() & ws.notna().all(axis=1)
     ws, yy = ws[ok].to_numpy(), y[ok].to_numpy()
     best = None
-    for ci in np.arange(2.0, 5.01, 0.5):
+    for ci in np.arange(1.0, 5.01, 0.5):
         for rated in np.arange(8.0, 16.01, 0.5):
             pc = features.power_curve(ws, ci, rated).mean(axis=1)
             a, b = np.polyfit(pc, yy, 1)

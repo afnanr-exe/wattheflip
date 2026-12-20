@@ -28,7 +28,7 @@ def _make(kind, idx):
             cols[f"{p}__diffuse_radiation"] = ghi * 0.4
             cols[f"{p}__cloud_cover"] = _rng.uniform(0, 100, len(idx))
             cols[f"{p}__temperature_2m"] = _rng.normal(8, 10, len(idx))
-            cols[f"{p}__snowfall"] = np.zeros(len(idx))
+
     return pd.DataFrame(cols, index=idx)
 
 

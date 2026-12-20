@@ -106,16 +106,13 @@ def solar(w: pd.DataFrame, curve: dict | None = None) -> pd.DataFrame:
         f[f"{p}_dif"] = w[f"{p}__diffuse_radiation"] / 1000
         f[f"{p}_cloud"] = w[f"{p}__cloud_cover"] / 100
         f[f"{p}_temp"] = w[f"{p}__temperature_2m"]
-        # fresh snow can cover panels; basically "how much snow fell in the last 24 h" (cm)
-        f[f"{p}_snow"] = w[f"{p}__snowfall"].fillna(0).rolling(24, min_periods=1).sum()
-        f[f"{p}_ghi_snow"] = f[f"{p}_ghi"] * f[f"{p}_snow"]
     f["mean_ghi"] = np.mean([f[f"{p}_ghi"] for p in config.SOLAR_POINTS], axis=0)
     X = pd.DataFrame(f, index=w.index)
     return _drop_empty(X.join(_time_cols(w.index)))
 
 
 def solar_linear_cols(X: pd.DataFrame) -> list[str]:
-    return ([c for c in X.columns if c.endswith(("_ghi", "_ghi_snow", "_dir"))]
+    return ([c for c in X.columns if c.endswith(("_ghi", "_dir"))]
             + ["sun_up"])
 
 

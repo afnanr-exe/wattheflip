@@ -53,7 +53,10 @@ def forecast(kind: str, fitted: dict, report: dict, issue: pd.Timestamp) -> dict
 def archive_ours(day: str, issue: pd.Timestamp, fcs: dict):
     p = config.ARCHIVE / "ours" / f"{day}.json"
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps({"issued_utc": _ts(issue), **fcs}, separators=(",", ":")))
+    # A forecast made more than 2 hours after its issue time has seen newer weather,
+    # so it would not be a fair match. It is shown, but marked late and never scored.
+    late = pd.Timestamp.now(tz="UTC") > issue + pd.Timedelta(hours=2)
+    p.write_text(json.dumps({"issued_utc": _ts(issue), "late": bool(late), **fcs}, separators=(",", ":")))
 
 
 def load_archive(sub: str) -> dict[str, dict]:
@@ -79,6 +82,8 @@ def matches(act: pd.DataFrame) -> list[dict]:
     ours_all, ieso_all = load_archive("ours"), load_archive("ieso")
     out = []
     for day, rec in ours_all.items():
+        if rec.get("late"):
+            continue
         m = {"day": day, "issued_utc": rec["issued_utc"]}
         for kind in KINDS:
             if kind not in rec:
@@ -112,7 +117,7 @@ def scoreboard(act: pd.DataFrame) -> dict:
         series: dict[str, dict] = {}
         days = []
         for day, rec in ours_all.items():
-            if kind not in rec:
+            if kind not in rec or rec.get("late"):
                 continue
             ours, theirs, per_model = _pairs(kind, day, rec, ieso_all.get(day, {}), act[f"{kind}_cap"])
             if ours.index[-1] > y.index[-1]:
@@ -148,7 +153,7 @@ def needs_retrain(kind: str, report: dict, board: dict) -> bool:
     return bool(live and live > test * config.RETRAIN_MARGIN)
 
 
-def write_latest(day, issue, act, fcs, reports):
+def write_latest(day, issue, act, fcs, reports, late=False):
     ie_path = config.ARCHIVE / "ieso" / f"{day.isoformat()}.json"
     ie = json.loads(ie_path.read_text()) if ie_path.exists() else {}
     recent = act.loc[issue - pd.Timedelta(hours=48):]
@@ -156,6 +161,7 @@ def write_latest(day, issue, act, fcs, reports):
         "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "issued_utc": _ts(issue),
         "ieso_issued_est": ie.get("issued_est"),
+        "late": bool(late),
         "kinds": {},
     }
     for kind in KINDS:
@@ -217,7 +223,8 @@ def main(argv):
         for kind in KINDS:
             reports[kind] = json.loads((config.MODELS / f"{kind}_report.json").read_text())
 
-    write_latest(day, issue, act, fcs, reports)
+    late = json.loads(ours_path.read_text()).get("late", False)
+    write_latest(day, issue, act, fcs, reports, late)
     (config.DATA / "scoreboard.json").write_text(json.dumps(
         {"generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
          "by_lead": scoreboard(act), "matches": matches(act)[-60:]},
