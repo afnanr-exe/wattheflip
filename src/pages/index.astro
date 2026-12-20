@@ -6,7 +6,7 @@ const groups = [
   { key: "nuclear", label: "Nuclear", c: "var(--nuc)" },
   { key: "wind", label: "Wind", c: "var(--wind)" },
   { key: "solar", label: "Solar", c: "var(--sol)" },
-  { key: "infra", label: "Building", c: "var(--inf)" },
+  { key: "infra", label: "Infrastructure", c: "var(--inf)" },
 ].map((g) => ({ ...g, list: data.companies.filter((x) => x.type === g.key) }));
 ---
 <Base title="Ontario Nuclear and Energy Hub" description="A free, unofficial learning hub about Ontario's nuclear fleet, the grid, and wind and solar forecasting.">
@@ -37,9 +37,9 @@ const groups = [
     </a>
   </div>
 
-  <a class="who" href="/companies/" aria-label={`Who's building it: see all ${data.companies.length} companies`}>
+  <a class="who" href="/companies/" aria-label={`Industry in action: see all ${data.companies.length} companies`}>
     <div class="who-head">
-      <h2>Who's building it</h2>
+      <h2>Industry in action</h2>
       <span class="who-all">See all {data.companies.length} &rsaquo;</span>
     </div>
     <div class="who-grid">
@@ -53,7 +53,7 @@ const groups = [
         </div>
       ))}
     </div>
-    <p class="who-note">Companies in Canada doing checkable work for cleaner power and greener building, with one sourced example each. Not a ranking or an endorsement.</p>
+    <p class="who-note">Companies in Canada doing checkable work for cleaner power and lower-carbon infrastructure, with one sourced example each. Not a ranking or an endorsement.</p>
   </a>
 </Base>
 
@@ -65,7 +65,7 @@ const groups = [
   .go:hover { border-color: var(--text); border-top-color: var(--c); }
   @media (max-width: 44rem) { .home-hero { grid-template-columns: 1fr; } }
 
-  /* "Who's building it" scoreboard panel */
+  /* "Industry in action" scoreboard panel */
   .who { display: block; margin-top: 2rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r);
          padding: 1rem 1.1rem; text-decoration: none; color: inherit; }
   .who:hover { border-color: var(--text); }
