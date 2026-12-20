@@ -1,5 +1,12 @@
 ---
 import Base from "../layouts/Base.astro";
+import data from "../data/companies.json";
+// Scoreboard panel: count and first two names per energy type (alphabetical, as in the data file).
+const groups = [
+  { key: "nuclear", label: "Nuclear", c: "var(--nuc)" },
+  { key: "wind", label: "Wind", c: "var(--wind)" },
+  { key: "solar", label: "Solar", c: "var(--sol)" },
+].map((g) => ({ ...g, list: data.companies.filter((x) => x.type === g.key) }));
 ---
 <Base title="Ontario Nuclear and Energy Hub" description="A free, unofficial learning hub about Ontario's nuclear fleet, the grid, and wind and solar forecasting.">
   <section class="home-hero">
@@ -28,6 +35,25 @@ import Base from "../layouts/Base.astro";
       <div class="sub">Same scoreboard, for sunshine.</div>
     </div>
   </div>
+
+  <a class="who" href="/companies/" aria-label={`Who's building it: see all ${data.companies.length} companies`}>
+    <div class="who-head">
+      <h2>Who's building it</h2>
+      <span class="who-all">See all {data.companies.length} &rsaquo;</span>
+    </div>
+    <div class="who-grid">
+      {groups.map((g) => (
+        <div class="who-col" style={`--c:${g.c}`}>
+          <div class="who-type"><i></i>{g.label} <b>{g.list.length}</b></div>
+          <ul>
+            {g.list.slice(0, 2).map((x) => <li>{x.name}</li>)}
+            {g.list.length > 2 && <li class="more">+ {g.list.length - 2} more</li>}
+          </ul>
+        </div>
+      ))}
+    </div>
+    <p class="who-note">Companies doing nuclear, wind and solar work in Canada, with one sourced example each. Not a ranking or an endorsement.</p>
+  </a>
 </Base>
 
 <style>
@@ -37,4 +63,24 @@ import Base from "../layouts/Base.astro";
   .go { text-decoration: none; color: inherit; }
   .go:hover { border-color: var(--text); border-top-color: var(--c); }
   @media (max-width: 44rem) { .home-hero { grid-template-columns: 1fr; } }
+
+  /* "Who's building it" scoreboard panel */
+  .who { display: block; margin-top: 2rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r);
+         padding: 1rem 1.1rem; text-decoration: none; color: inherit; }
+  .who:hover { border-color: var(--text); }
+  .who-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+  .who-head h2 { margin: 0; font-size: 1.2rem; }
+  .who-all { font-family: var(--head); font-weight: 600; font-size: 0.9rem; color: var(--link); white-space: nowrap; }
+  .who:hover .who-all { text-decoration: underline; }
+  .who-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin-top: 0.8rem; }
+  .who-col { background: var(--sunk, var(--base)); border-radius: 6px; padding: 0.6rem 0.75rem; border-left: 4px solid var(--c); }
+  .who-type { font-family: var(--head); font-weight: 700; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em;
+              display: flex; align-items: center; gap: 0.4rem; }
+  .who-type i { width: 0.6rem; height: 0.6rem; border-radius: 2px; background: var(--c); }
+  .who-type b { margin-left: auto; font-size: 1.1rem; }
+  .who-col ul { list-style: none; margin: 0.4rem 0 0; padding: 0; font-size: 0.9rem; }
+  .who-col li { padding: 0.1rem 0; }
+  .who-col li.more { color: var(--neutral); font-size: 0.82rem; }
+  .who-note { margin: 0.7rem 0 0; font-size: 0.8rem; color: var(--neutral); max-width: none; }
+  @media (max-width: 40rem) { .who-grid { grid-template-columns: 1fr; } }
 </style>
