@@ -1,7 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
 ---
-<Base title="Ontario Nuclear Tracker" description="How much power Ontario's nuclear reactors are making, every hour, from IESO public data." current="tracker">
+<Base title="Ontario Nuclear Tracker" description="How much power Ontario's nuclear reactors are making, every hour, from IESO public data." current="tracker" energy="nuclear">
   <div class="trk">
     <p class="crumb">Nuclear Tracker <span class="badge">not yet expert reviewed</span></p>
     <h1>Ontario's nuclear power, right now</h1>
@@ -53,7 +53,7 @@ import Base from "../../layouts/Base.astro";
     <section class="reactors">
       <h2 id="dots-title">Reactors</h2>
       <div id="dots" class="dots"></div>
-      <p class="key"><span><i class="dot on"></i>On</span><span><i class="dot low"></i>Low power</span><span><i class="dot off"></i>Off</span><span>Tap one to see it</span></p>
+      <p class="key">The bar shows how much of its full power each reactor is making. Tap one to see it.</p>
     </section>
 
     <section class="more">
@@ -105,24 +105,20 @@ import Base from "../../layouts/Base.astro";
                      border: 1px solid var(--line); background: var(--panel); color: var(--text); }
   .seg { display: flex; gap: 0.4rem; }
   .seg .btn { padding: 0.4rem 0.75rem; font-size: 0.85rem; }
-  .chart-card { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 0.75rem 0.5rem 0.5rem; }
+  .chart-card { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 0.75rem 0.5rem 0.5rem; }
   .legend { display: flex; gap: 1.25rem; flex-wrap: wrap; font-size: 0.8rem; color: var(--neutral); padding: 0.4rem 0.75rem 0; }
   .sw { display: inline-block; width: 1.4rem; height: 0.6rem; margin-right: 0.4rem; vertical-align: middle; border-radius: 2px; }
-  .sw.out { background: var(--main); border: 2px solid var(--accent); }
+  .sw.out { background: var(--e-tint); border-top: 2px solid var(--e); height: 0.7rem; border-radius: 0; }
   .sw.full { border-top: 2px dashed var(--text); height: 0; }
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin: 0.9rem 0 1.5rem; }
   .stat { text-align: center; padding: 0.4rem; }
-  .stat b { display: block; font-size: 1.4rem; }
+  .stat b { display: block; font-size: 1.4rem; font-family: var(--head); }
   .stat span { font-size: 0.75rem; color: var(--neutral); }
   .reactors h2 { font-size: 1rem; margin: 0 0 0.5rem; }
-  .dots { display: flex; flex-wrap: wrap; gap: 1.25rem; }
+  .dots { display: flex; flex-direction: column; gap: 1rem; }
   .dots .grp { display: flex; flex-direction: column; gap: 0.3rem; }
-  .dots .grp > span { font-size: 0.75rem; color: var(--neutral); }
-  .dots .row { display: flex; gap: 0.35rem; }
-  .dots button { width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
-  .dots button[aria-pressed="true"] { outline: 3px solid var(--text); outline-offset: 2px; }
-  .dot { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%; margin-right: 0.35rem; vertical-align: middle; }
-  .on { background: var(--ok); } .low { background: var(--warn); } .off { background: var(--off); }
+  .dots .grp > span { font-size: 0.8rem; color: var(--neutral); font-weight: 700; }
+  .dots .row { display: flex; gap: 0.45rem; flex-wrap: wrap; }
   .key { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.75rem; color: var(--neutral); margin: 0.6rem 0 0.2rem; }
   .detail { font-size: 0.85rem; min-height: 1.5em; margin: 0.3rem 0 0; }
   .stamp { font-size: 0.75rem; color: var(--neutral); margin: 1.5rem 0 0.5rem; }
@@ -130,12 +126,12 @@ import Base from "../../layouts/Base.astro";
   .more summary { font-weight: 700; }
   .more p, .more li { font-size: 0.9rem; }
 
-  .hero { display: grid; grid-template-columns: 1.3fr 1fr; gap: 1rem; background: var(--panel); border: 1px solid var(--line);
-          border-radius: 12px; padding: 1.1rem 1.25rem; margin: 0.25rem 0 1rem; align-items: center; }
-  .hero-num { font-size: clamp(2.4rem, 7vw, 3.6rem); font-weight: 700; line-height: 1; color: var(--link); }
+  .hero { display: grid; grid-template-columns: 1.3fr 1fr; gap: 1rem; background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--e);
+          border-radius: var(--r); padding: 1.1rem 1.25rem; margin: 0.25rem 0 1rem; align-items: center; }
+  .hero-num { font-family: var(--head); font-size: clamp(2.8rem, 8vw, 4.2rem); font-weight: 700; line-height: 1; color: var(--e-ink); }
   .hero-text { font-size: 1rem; margin: 0.35rem 0 0.6rem; }
   .bar { height: 0.7rem; background: var(--line); border-radius: 999px; overflow: hidden; }
-  .bar i { display: block; height: 100%; width: 0; background: var(--main); border-right: 2px solid var(--accent); transition: width .4s; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--e); transition: width .4s; }
   .hero .stats { grid-template-columns: 1fr; margin: 0; gap: 0.6rem; }
   .hero .stat { text-align: left; padding: 0; display: flex; align-items: baseline; gap: 0.6rem; }
   .hero .stat b { font-size: 1.15rem; display: inline; min-width: 6.5rem; }

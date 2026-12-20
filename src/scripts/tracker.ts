@@ -29,7 +29,7 @@ const el = (tag: string, text?: string, cls?: string) => {
   if (cls) e.className = cls;
   return e;
 };
-const css = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const css = (n: string) => getComputedStyle(document.body).getPropertyValue(n).trim();
 const fmtTime = (t: number | string) =>
   new Date(t).toLocaleString("en-CA", { timeZone: TZ, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 const fmtDay = (t: number | string) => new Date(t).toLocaleString("en-CA", { timeZone: TZ, month: "short", day: "numeric" });
@@ -192,11 +192,15 @@ function renderDots() {
     const row = el("div", undefined, "row");
     for (const u of us) {
       const st = statusOf(u);
-      const b = el("button", undefined, st.cls) as HTMLButtonElement;
+      const word = st.cls === "on" ? "Running" : st.cls === "low" ? "Reduced" : "Off";
+      const frac = u.ref_mw ? Math.max(0, Math.min(1, (u.now_mw ?? 0) / u.ref_mw)) : 0;
+      const b = el("button", undefined, `tile ${st.cls}`) as HTMLButtonElement;
       b.type = "button";
-      b.setAttribute("aria-label", `${name(u)}: ${st.label}`);
-      b.title = `${name(u)}: ${st.label}, ${fmtMW(u.now_mw)}`;
+      b.setAttribute("aria-label", `${name(u)}: ${st.label}, ${fmtMW(u.now_mw)}, ${Math.round(frac * 100)}% of full power`);
       b.setAttribute("aria-pressed", String(reactor === u.id));
+      const fb = el("span", undefined, "fb"); const fill = el("i"); fill.style.width = `${frac * 100}%`; fb.append(fill);
+      b.append(el("span", u.unit == null ? u.id : `Unit ${u.unit}`, "nm"), el("span", word, "st"), fb,
+        el("span", running(u) ? `${fmtMW(u.now_mw)} · ${Math.round(frac * 100)}%` : fmtMW(0), "mw"));
       b.addEventListener("click", () => setSelection(u.station, reactor === u.id ? "" : u.id));
       row.append(b);
     }
@@ -243,7 +247,7 @@ function renderChart() {
   const fmtX = d.monthly
     ? (t: number) => new Date(t * 1000).toLocaleString("en-CA", { timeZone: "UTC", year: "numeric" })
     : (t: number) => fmtDay(t * 1000);
-  const base = { stroke: css("--neutral"), grid: { stroke: css("--line"), width: 1 }, ticks: { show: false }, font: "11px Space Mono" };
+  const base = { stroke: css("--neutral"), grid: { stroke: css("--line"), width: 1 }, ticks: { show: false }, font: "12px 'Atkinson Hyperlegible', system-ui, sans-serif" };
   const step = reactor ? 200 : 1000;
   chart = new uPlot({
     width: w, height: small ? 240 : 320,
@@ -256,7 +260,7 @@ function renderChart() {
     ],
     series: [
       {},
-      { label: "Power made", stroke: css("--accent"), width: 2, fill: css("--main") + "66" },
+      { label: "Power made", stroke: css("--e"), width: 2, fill: css("--e") + "33" },
       { label: "Flat out", stroke: css("--text"), width: 1.5, dash: [6, 5] },
     ],
     hooks: {
