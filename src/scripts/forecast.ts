@@ -131,6 +131,27 @@ function renderStats(k: any) {
 
 // ---------------------------------------------------------------- main chart
 
+const narrow = () => innerWidth < 600;
+// Show values at a sensible point by default (not "n/a" until someone taps).
+function showAt(u: uPlot, x: number) {
+  requestAnimationFrame(() => {
+    const left = u.valToPos(x, "x");
+    if (Number.isFinite(left)) u.setCursor({ left, top: u.bbox.height / devicePixelRatio / 2 });
+  });
+}
+function lastIdx(...cols: (number | null)[][]) {
+  let best = 0;
+  for (const c of cols) for (let i = c.length - 1; i >= 0; i--) if (c[i] != null) { best = Math.max(best, i); break; }
+  return best;
+}
+// Plain solid axis lines on the left and bottom, like a textbook chart.
+function axisLines(u: uPlot) {
+  const ctx = u.ctx, b = u.bbox;
+  ctx.save(); ctx.setLineDash([]); ctx.strokeStyle = C.axis; ctx.lineWidth = 1.5 * devicePixelRatio;
+  ctx.beginPath(); ctx.moveTo(b.left, b.top); ctx.lineTo(b.left, b.top + b.height); ctx.lineTo(b.left + b.width, b.top + b.height); ctx.stroke();
+  ctx.restore();
+}
+
 function width(id: string) {
   return Math.max(300, $(id).clientWidth);
 }
@@ -143,22 +164,35 @@ function xLabel(t: number) {
   return d.toLocaleString("en-US", { timeZone: TZ, hour: "numeric" });
 }
 
+// Tick marks on Toronto clock hours (every 6 h, or 12 h on phones), starting at midnight.
+function localSplits(_u: uPlot, _ax: number, min: number, max: number) {
+  const step = (narrow() ? 12 : 6) * 3600;
+  const out: number[] = [];
+  let t = Math.ceil(min / 3600) * 3600;
+  for (; t <= max; t += 3600) {
+    const h = Number(new Date(t * 1000).toLocaleString("en-CA", { timeZone: TZ, hour: "numeric", hourCycle: "h23" }));
+    if ((h * 3600) % step === 0) { out.push(t); t += step - 3600; }
+  }
+  return out;
+}
+
 function axes(yLabel: string): uPlot.Axis[] {
   const base = { stroke: C.axis, grid: { stroke: C.grid, width: 1 }, ticks: { stroke: C.grid, width: 1 }, font: "12px Space Mono" };
   return [
-    { ...base, space: 45, incrs: [3600 * 3, 3600 * 6, 3600 * 12, 86400], values: (_u, ts) => ts.map(xLabel) },
-    { ...base, label: yLabel, labelFont: "12px Space Mono", size: 70, space: 28, values: (_u, vs) => vs.map((v) => v.toLocaleString("en-CA")) },
+    { ...base, splits: localSplits, values: (_u, ts) => ts.map(xLabel) },
+    { ...base, size: narrow() ? 44 : 56, space: 28, values: (_u, vs) => vs.map((v) => v.toLocaleString("en-CA")) },
   ];
 }
 
 function renderMainChart(k: any) {
   // one shared time axis: recent actuals + the 48 forecast hours
-  const set = new Set<string>([...k.actual_times, ...k.times]);
+  const keepFrom = Date.parse(latest.issued_utc) - (narrow() ? 24 : 48) * 3600e3;
+  const set = new Set<string>([...k.actual_times.filter((t: string) => Date.parse(t) >= keepFrom), ...k.times]);
   const times = [...set].sort();
   const idx = new Map(times.map((t, i) => [t, i]));
   const col = (src: string[], vals: (number | null)[]) => {
     const a: (number | null)[] = times.map(() => null);
-    src.forEach((t, i) => { a[idx.get(t)!] = vals[i]; });
+    src.forEach((t, i) => { const j = idx.get(t); if (j != null) a[j] = vals[i]; });
     return a;
   };
   const xs = times.map(toSec);
@@ -166,22 +200,22 @@ function renderMainChart(k: any) {
   // before the forecast starts, show what the earlier forecasts said for those hours
   const ours = col(k.times, k.ours_mw);
   const ieso = col(k.times, k.ieso_mw);
-  (k.past_ours_mw ?? []).forEach((v: number | null, i: number) => { const j = idx.get(k.actual_times[i])!; if (ours[j] == null) ours[j] = v; });
-  (k.past_ieso_mw ?? []).forEach((v: number | null, i: number) => { const j = idx.get(k.actual_times[i])!; if (ieso[j] == null) ieso[j] = v; });
+  (k.past_ours_mw ?? []).forEach((v: number | null, i: number) => { const j = idx.get(k.actual_times[i]); if (j != null && ours[j] == null) ours[j] = v; });
+  (k.past_ieso_mw ?? []).forEach((v: number | null, i: number) => { const j = idx.get(k.actual_times[i]); if (j != null && ieso[j] == null) ieso[j] = v; });
   const now = Date.now() / 1000;
   const issue = toSec(latest.issued_utc);
 
-  $("chart-title").textContent = `${cap(kind)}: next 48 hours`;
+  $("chart-title").textContent = `${cap(kind)}: next 48 hours (power in MW)`;
   const opts: uPlot.Options = {
-    width: width("chart"), height: 340,
-    cursor: { points: { size: 8 } },
+    width: width("chart"), height: narrow() ? 320 : 360,
+    cursor: { y: false, points: { size: 8 } },
     scales: { x: { time: true }, y: { range: (_u, _lo, hi) => [0, Math.max(hi * 1.1, 10)] } },
     axes: axes("MW"),
     series: [
       { value: (_u, v) => (v == null ? "" : fmtTime(v * 1000)) },
-      { label: "Actual", stroke: C.actual, width: 2, value: (_u, v) => fmtMW(v) },
-      { label: NAMES.ours, stroke: C.ours, width: 2, value: (_u, v) => fmtMW(v) },
-      { label: NAMES.ieso, stroke: C.ieso, width: 2, dash: [6, 4], value: (_u, v) => fmtMW(v) },
+      { label: "Actual", stroke: C.actual, width: 2.5, value: (_u, v) => fmtMW(v) },
+      { label: "Ours", stroke: C.ours, width: 3, value: (_u, v) => fmtMW(v) },
+      { label: "IESO", stroke: C.ieso, width: 2.5, dash: [8, 5], value: (_u, v) => fmtMW(v) },
     ],
     hooks: {
       draw: [(u) => {
@@ -195,19 +229,6 @@ function renderMainChart(k: any) {
         ctx.globalAlpha = 1; ctx.fillStyle = C.axis; ctx.font = `${12 * dpr}px Space Mono`;
         ctx.textAlign = "right"; ctx.fillText("happened  ", fx, u.bbox.top + 14 * dpr);
         ctx.textAlign = "left"; ctx.fillText("  forecast", fx, u.bbox.top + 14 * dpr);
-        // Name each line right on the chart, at its last point.
-        ctx.font = `bold ${12 * dpr}px Space Mono`; ctx.textAlign = "right";
-        const lastY: number[] = [];
-        ([[1, "Actual", C.actual], [2, "Ours", C.ours], [3, "IESO", C.ieso]] as [number, string, string][]).forEach(([si, name, colr]) => {
-          const d = u.data[si] as (number | null)[];
-          let i = d.length - 1; while (i >= 0 && d[i] == null) i--;
-          if (i < 0) return;
-          const px = u.valToPos(u.data[0][i], "x", true);
-          let py = u.valToPos(d[i] as number, "y", true) - 6 * dpr;
-          for (const y of lastY) if (Math.abs(py - y) < 14 * dpr) py = y - 14 * dpr;
-          lastY.push(py);
-          ctx.fillStyle = colr; ctx.fillText(name, px - 4 * dpr, py);
-        });
         ctx.restore();
         // "now" line, so the reader sees where forecast meets reality
         const x = u.valToPos(now, "x", true);
@@ -219,7 +240,11 @@ function renderMainChart(k: any) {
       }],
     },
   };
-  charts.push(new uPlot(opts, [xs, actual, ours, ieso] as uPlot.AlignedData, $("chart")));
+  (opts.hooks!.draw as any[]).push(axisLines);
+  const u = new uPlot(opts, [xs, actual, ours, ieso] as uPlot.AlignedData, $("chart"));
+  charts.push(u);
+  // default readout: the latest hour with a real Actual value
+  showAt(u, xs[lastIdx(actual)]);
 
   const t = $("chart-table");
   t.replaceChildren();
@@ -494,7 +519,7 @@ function dateAxes(yLabel: string, yFmt: (v: number) => string): uPlot.Axis[] {
   const base = { stroke: C.axis, grid: { stroke: C.grid, width: 1 }, ticks: { stroke: C.grid, width: 1 }, font: "12px Space Mono" };
   return [
     { ...base, space: 60, values: (_u, ts) => ts.map((t) => new Date(t * 1000).toLocaleDateString("en-CA", { timeZone: TZ, month: "short", day: "numeric" })) },
-    { ...base, label: yLabel, labelFont: "12px Space Mono", size: 60, space: 28, values: (_u, vs) => vs.map(yFmt) },
+    { ...base, size: narrow() ? 44 : 56, space: 28, values: (_u, vs) => vs.map(yFmt) },
   ];
 }
 
@@ -505,16 +530,19 @@ function renderDaily(bt: any) {
   const d = bt.daily_mae;
   const xs = d.dates.map(daySec);
   charts.push(new uPlot({
-    width: width("daily-chart"), height: 260,
-    cursor: { points: { size: 8 } },
+    width: width("daily-chart"), height: narrow() ? 240 : 280,
+    cursor: { y: false, points: { size: 8 } },
     scales: { x: { time: true }, y: { range: (_u, _lo, hi) => [0, Math.max(hi * 1.1, 1)] } },
     axes: dateAxes("Miss, % of capacity", (v) => `${v}%`),
     series: [
       { value: (_u, v) => (v == null ? "" : new Date(v * 1000).toLocaleDateString("en-CA", { timeZone: TZ, month: "short", day: "numeric", year: "numeric" })) },
-      { label: NAMES.ours, stroke: C.ours, width: 2, value: (_u, v) => pct(v) },
-      { label: NAMES.persistence, stroke: C.base, width: 2, dash: [2, 4], value: (_u, v) => pct(v) },
+      { label: "Ours", stroke: C.ours, width: 3, value: (_u, v) => pct(v) },
+      { label: "IESO", stroke: C.ieso, width: 2.5, dash: [8, 5], value: (_u, v) => pct(v) },
+      { label: "Lazy guess", stroke: C.base, width: 2.5, dash: [3, 4], value: (_u, v) => pct(v) },
     ],
-  }, [xs, rolling(d.ours), rolling(d.persistence)] as uPlot.AlignedData, box));
+    hooks: { draw: [axisLines] },
+  }, [xs, rolling(d.ours), rolling(bt.honest ? d.ieso : []), rolling(d.persistence)] as uPlot.AlignedData, box));
+  showAt(charts[charts.length - 1], xs[xs.length - 1]);
 }
 
 function renderBacktest(bt: any) {
@@ -528,18 +556,21 @@ function renderBacktest(bt: any) {
   const xs: number[] = [];
   for (let i = from; i < n; i++) xs.push(t0 + i * h.step_s);
   const cut = (a: (number | null)[]) => a.slice(from).map((v) => (v == null ? null : v * 100));
-  $("bt-title").textContent = `${cap(kind)}: our forecast vs Actual, hour by hour`;
+  $("bt-title").textContent = `${cap(kind)}: forecast vs Actual, hour by hour (% of full capacity)`;
   charts.push(new uPlot({
-    width: width("bt-chart"), height: 300,
-    cursor: { points: { size: 8 } },
+    width: width("bt-chart"), height: narrow() ? 280 : 320,
+    cursor: { y: false, points: { size: 8 } },
     scales: { x: { time: true }, y: { range: [0, 100] } },
     axes: dateAxes("% of capacity", (v) => `${v}%`),
     series: [
       { value: (_u, v) => (v == null ? "" : fmtTime(v * 1000)) },
-      { label: "Actual", stroke: C.actual, width: range > 60 ? 1 : 2, value: (_u, v) => pct(v, 0) },
-      { label: NAMES.ours, stroke: C.ours, width: range > 60 ? 1 : 2, value: (_u, v) => pct(v, 0) },
+      { label: "Actual", stroke: C.actual, width: range > 60 ? 1 : 2.5, value: (_u, v) => pct(v, 0) },
+      { label: "Ours", stroke: C.ours, width: range > 60 ? 1 : 3, value: (_u, v) => pct(v, 0) },
+      { label: "IESO", stroke: C.ieso, width: range > 60 ? 1 : 2.5, dash: [8, 5], value: (_u, v) => pct(v, 0) },
     ],
-  }, [xs, cut(h.actual), cut(h.ours)] as uPlot.AlignedData, box));
+    hooks: { draw: [axisLines] },
+  }, [xs, cut(h.actual), cut(h.ours), cut(bt.honest ? h.ieso : [])] as uPlot.AlignedData, box));
+  showAt(charts[charts.length - 1], xs[xs.length - 1]);
 }
 
 let resizeTimer = 0;

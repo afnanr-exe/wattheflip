@@ -104,6 +104,10 @@ import Base from "../../layouts/Base.astro";
   .sw.base { border-color: var(--c-base); border-top-style: dotted; }
   #acc .card .big { font-size: 2rem; }
   .chart-box { border: 1px solid var(--c-base); border-radius: 8px; padding: .75rem .5rem .25rem; margin: .75rem 0; background: var(--card, transparent); }
+  .chart-box :global(.u-legend) { font-size: .85rem; margin-top: .25rem; }
+  .chart-box :global(.u-legend .u-series) { padding: 0 .4rem; }
+  .chart-box :global(.u-legend .u-marker) { width: 14px; height: 4px; border-width: 0 !important; }
+  @media (max-width: 600px) { .chart-box { padding: .5rem .25rem 0; margin-left: -.5rem; margin-right: -.5rem; } }
   details > summary { cursor: pointer; margin: 1rem 0; }
 </style>
 

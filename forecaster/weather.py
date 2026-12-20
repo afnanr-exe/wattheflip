@@ -19,6 +19,7 @@ from . import config
 
 LIVE = "https://api.open-meteo.com/v1/forecast"
 HIST = "https://historical-forecast-api.open-meteo.com/v1/forecast"
+PREV = "https://previous-runs-api.open-meteo.com/v1/forecast"
 UA = {"User-Agent": "wattheflip-forecaster (educational, non-commercial)"}
 
 
@@ -146,6 +147,37 @@ def _history(kind: str, start: date, end: date, variables: list[str]) -> pd.Data
         frames.append(pd.concat([r[2] for r in results if r[0] == s], axis=1))
     df = pd.concat(frames).sort_index()
     df.index = pd.to_datetime(df.index, utc=True)
+    return df[~df.index.duplicated(keep="last")]
+
+
+def previous(kind: str, start: date, end: date, day: int) -> pd.DataFrame:
+    """Weather as it was forecast `day` days EARLIER (Open-Meteo Previous Runs API).
+    Used only for the honest test: day 1 = from a model run about 24 h older,
+    day 2 = about 48 h older. Same column names as history(), so the same features work.
+    One request per month with all points; cached."""
+    points, base = _which(kind)
+    variables = base + _extra(kind)
+    names = [f"{v}_previous_day{day}" for v in variables]
+    config.CACHE.mkdir(parents=True, exist_ok=True)
+    frames = []
+    s = date(start.year, start.month, 1)
+    while s <= end:
+        e = min((pd.Timestamp(s) + pd.offsets.MonthEnd(0)).date(), end)
+        tag = hashlib.sha1(",".join(names).encode()).hexdigest()[:6]
+        path = config.CACHE / f"prev_{config.WEATHER_MODEL}_{tag}_{kind}_{s.isoformat()}_{e.isoformat()}.csv.gz"
+        if path.exists():
+            df = pd.read_csv(path, index_col=0, parse_dates=True)
+        else:
+            p = _params(points, names) | {"start_date": s.isoformat(), "end_date": e.isoformat()}
+            df = _frame(_call(PREV, p), list(points), names)
+            df.to_csv(path, compression="gzip")
+            print(f"weather previous day{day} {kind} {s:%Y-%m}: one request")
+            time.sleep(2.0)
+        frames.append(df)
+        s = e + timedelta(days=1)
+    df = pd.concat(frames).sort_index()
+    df.index = pd.to_datetime(df.index, utc=True)
+    df.columns = [c.replace(f"_previous_day{day}", "") for c in df.columns]
     return df[~df.index.duplicated(keep="last")]
 
 
