@@ -481,7 +481,22 @@ function renderAccuracy(bt: any) {
     c.append(el("div", label, "label"), el("div", big, "big"), el("div", sub, "sub"));
     box.append(c);
   };
-  if (bt?.overall_12m) {
+  const ex = $("acc-explain");
+  if (bt?.honest) {
+    // Fair test: every forecast hour used weather exactly as old as it would be live.
+    const h = bt.honest_12m, w = bt.winner;
+    const ours = h[w]?.mae, lazy = h.persistence?.mae;
+    card("Past 12 months: our miss", pct(ours),
+      `Lazy guess missed by ${pct(lazy)}. Ours is ${((1 - ours / lazy) * 100).toFixed(0)}% smaller.`);
+    const v = bt.vs_ieso?.summary;
+    if (v?.ours && v?.ieso) {
+      const who = v.ours.mae < v.ieso.mae ? "We were closer." : v.ours.mae > v.ieso.mae ? "The IESO was closer." : "A tie.";
+      card(`Last ${bt.vs_ieso.days} days: us vs IESO`, `${pct(v.ours.mae)} vs ${pct(v.ieso.mae)}`, `Same 48 hours, both made at 6 AM. ${who}`);
+    }
+    ex.textContent = "Fair test: we replayed every day as if live. Each forecast only used weather forecasts that were available at 6 AM that day, and a model that only learned from earlier months. Head to head with the IESO covers the last month only, because the IESO deletes its old forecasts after about 30 days."
+      + (kind === "solar" ? " Night hours (always zero) count too, which makes every number look a bit smaller." : "");
+  } else if (bt?.overall_12m) {
+    ex.textContent = "Us vs the IESO is scored live only (see Call it and the full scoreboard).";
     const o = bt.overall_12m;
     const better = (1 - o.ours / o.persistence) * 100;
     card("Past 12 months: our miss", pct(o.ours),
@@ -502,9 +517,7 @@ function renderAccuracy(bt: any) {
       k?.ours_mae != null ? `Our miss vs the IESO's so far (${k.hours_scored} of 48 hours scored).`
         : "The first live match started Dec 19, 2026. Scores come in every hour.");
   }
-  $("acc-note").textContent = bt?.range
-    ? `Year test: ${bt.range[0]} to ${bt.range[1]}. Each month was predicted by a model that only learned from earlier data.`
-    : "";
+  $("acc-note").textContent = bt?.range ? `Year test: ${bt.range[0]} to ${bt.range[1]}.` : "";
 }
 
 const daySec = (d: string) => Date.parse(`${d}T17:00:00Z`) / 1000;   // noon in Toronto
