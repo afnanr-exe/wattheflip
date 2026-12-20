@@ -21,6 +21,8 @@
   --wind: #2f7fc1;  --wind-ink: #1f6aa8; --wind-tint: #dce9f5;
   --sol: #e3b23c;   --sol-ink: #8a6210;  --sol-tint: #f7e9c2;
   --hyd: #26357f;   --hyd-ink: #26357f;  --hyd-tint: #dde0f1;
+  /* construction and infrastructure (companies list): clay */
+  --inf: #9a5b34;   --inf-ink: #844b28;  --inf-tint: #f2e3d8;
 
   /* current page's energy (nuclear by default) */
   --e: var(--nuc); --e-ink: var(--nuc-ink); --e-tint: var(--nuc-tint);
@@ -52,6 +54,7 @@ html[data-theme="dark"] {
   --wind: #3d8fd1; --wind-ink: #6faee0; --wind-tint: #1a2c3d;
   --sol: #e3b23c;  --sol-ink: #e3b23c;  --sol-tint: #3a2f17;
   --hyd: #6f7fd6;  --hyd-ink: #9aa6e8;  --hyd-tint: #23284a;
+  --inf: #c98a60;  --inf-ink: #dca27c;  --inf-tint: #36261c;
   --btn-text: #171012;
   color-scheme: dark;
 }

@@ -6,21 +6,22 @@ const types = [
   { key: "nuclear", label: "Nuclear", c: "var(--nuc)", ink: "var(--nuc-ink)", tint: "var(--nuc-tint)" },
   { key: "wind", label: "Wind", c: "var(--wind)", ink: "var(--wind-ink)", tint: "var(--wind-tint)" },
   { key: "solar", label: "Solar", c: "var(--sol)", ink: "var(--sol-ink)", tint: "var(--sol-tint)" },
+  { key: "infra", label: "Building and infrastructure", short: "Building", c: "var(--inf)", ink: "var(--inf-ink)", tint: "var(--inf-tint)" },
 ];
 const byKey = Object.fromEntries(types.map((t) => [t.key, t]));
 const checked = new Date(data.checked + "T12:00:00").toLocaleDateString("en-CA", { year: "numeric", month: "long", day: "numeric" });
 ---
-<Base title="Who's building it" description="Companies doing nuclear, wind and solar work in Canada, with one recent, sourced example each." current="companies">
+<Base title="Who's building it" description="Companies in Canada doing concrete, checkable work for cleaner energy and lower-carbon building, with one sourced example each." current="companies">
   <p class="kicker">Companies</p>
   <h1>Who's building it</h1>
-  <p class="lede">Some of the companies doing nuclear, wind and solar work in Canada, each with one recent example and a source.</p>
-  <p class="note">This is not a ranking or an endorsement, and it is not a complete list. Facts were checked on {checked}. Spot something out of date? Tell us.</p>
+  <p class="lede">Companies in Canada doing concrete, checkable work for a healthier planet: clean power, and greener ways to build. Each one has a real example and a source, so you can check it yourself.</p>
+  <p class="note">This is not a ranking or an endorsement, and it is not a complete list. Numbers marked "company figure" are reported by the company itself. Facts were checked on {checked}. Spot something out of date? Tell us.</p>
 
   <div class="tabs" role="group" aria-label="Filter by energy type">
     <button class="btn" type="button" data-f="all" aria-pressed="true">All <span class="n">{data.companies.length}</span></button>
     {types.map((t) => (
       <button class="btn ft" type="button" data-f={t.key} aria-pressed="false" style={`--c:${t.c};--ink:${t.ink};--tint:${t.tint}`}>
-        <i class="chip"></i>{t.label} <span class="n">{data.companies.filter((x) => x.type === t.key).length}</span>
+        <i class="chip"></i>{t.short ?? t.label} <span class="n">{data.companies.filter((x) => x.type === t.key).length}</span>
       </button>
     ))}
   </div>
@@ -33,7 +34,7 @@ const checked = new Date(data.checked + "T12:00:00").toLocaleDateString("en-CA",
           <article class="co">
             <header>
               <h3>{x.name}</h3>
-              <span class="tag">{byKey[x.type].label}</span>
+              <span class="tag">{byKey[x.type].short ?? byKey[x.type].label}</span>
             </header>
             <p class="where">{x.where}</p>
             <p>{x.text}</p>
@@ -55,8 +56,9 @@ const checked = new Date(data.checked + "T12:00:00").toLocaleDateString("en-CA",
   <details>
     <summary>How this list is made</summary>
     <ul>
-      <li>Scope: companies with real nuclear, wind or solar work in Canada. Global companies count if the example is a Canadian project. Hydro comes later.</li>
-      <li>Each entry is one concrete, recent action, in plain words, with a source and its date. Company releases, regulators and trade press are used.</li>
+      <li>Scope: companies with real work in Canada in nuclear, wind, solar, or lower-carbon construction and infrastructure. Global companies count if the example is in Canada. Hydro comes later.</li>
+      <li>To be listed, a company needs one concrete action we can point to with a source: a project built or underway, a measured cut in emissions, or a cleaner way of building. Pledges and slogans alone do not count.</li>
+      <li>Each entry is in plain words, with a source and its date. Company releases, governments, regulators and trade press are used. Self-reported numbers are labelled "company figure".</li>
       <li>Order is alphabetical inside each energy type. No company paid or asked to be listed.</li>
       <li>Names are written as text only. Company logos are trademarks of their owners and are not used here.</li>
       <li>Entries are rechecked at least once a year.</li>

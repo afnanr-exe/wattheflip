@@ -6,6 +6,7 @@ const groups = [
   { key: "nuclear", label: "Nuclear", c: "var(--nuc)" },
   { key: "wind", label: "Wind", c: "var(--wind)" },
   { key: "solar", label: "Solar", c: "var(--sol)" },
+  { key: "infra", label: "Building", c: "var(--inf)" },
 ].map((g) => ({ ...g, list: data.companies.filter((x) => x.type === g.key) }));
 ---
 <Base title="Ontario Nuclear and Energy Hub" description="A free, unofficial learning hub about Ontario's nuclear fleet, the grid, and wind and solar forecasting.">
@@ -52,7 +53,7 @@ const groups = [
         </div>
       ))}
     </div>
-    <p class="who-note">Companies doing nuclear, wind and solar work in Canada, with one sourced example each. Not a ranking or an endorsement.</p>
+    <p class="who-note">Companies in Canada doing checkable work for cleaner power and greener building, with one sourced example each. Not a ranking or an endorsement.</p>
   </a>
 </Base>
 
@@ -72,7 +73,7 @@ const groups = [
   .who-head h2 { margin: 0; font-size: 1.2rem; }
   .who-all { font-family: var(--head); font-weight: 600; font-size: 0.9rem; color: var(--link); white-space: nowrap; }
   .who:hover .who-all { text-decoration: underline; }
-  .who-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin-top: 0.8rem; }
+  .who-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; margin-top: 0.8rem; }
   .who-col { background: var(--sunk, var(--base)); border-radius: 6px; padding: 0.6rem 0.75rem; border-left: 4px solid var(--c); }
   .who-type { font-family: var(--head); font-weight: 700; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em;
               display: flex; align-items: center; gap: 0.4rem; }
@@ -82,5 +83,6 @@ const groups = [
   .who-col li { padding: 0.1rem 0; }
   .who-col li.more { color: var(--neutral); font-size: 0.82rem; }
   .who-note { margin: 0.7rem 0 0; font-size: 0.8rem; color: var(--neutral); max-width: none; }
-  @media (max-width: 40rem) { .who-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 56rem) { .who-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 30rem) { .who-grid { grid-template-columns: 1fr; } }
 </style>
