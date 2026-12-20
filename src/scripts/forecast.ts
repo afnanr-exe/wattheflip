@@ -322,8 +322,9 @@ const picks = (): Record<string, "ours" | "ieso"> => {
   try { return JSON.parse(localStorage.getItem(PICKS_KEY) || "{}"); } catch { return {}; }
 };
 
+// One match per issued forecast, keyed by its issue time (shared with the home page).
 function today(): string {
-  return latest.issued_utc.slice(0, 10);
+  return latest.issued_utc;
 }
 
 function renderPoll() {
@@ -340,7 +341,7 @@ function renderPoll() {
     return;
   }
   document.querySelectorAll<HTMLButtonElement>("[data-pick]").forEach((b) => { b.disabled = false; });
-  const m = (board?.matches ?? []).find((x: any) => x.day === today());
+  const m = (board?.matches ?? []).find((x: any) => x.issued_utc === today());
   const scoreCard = (who: "ours" | "ieso") => {
     const c = el("div", undefined, "card");
     const w = m?.wind?.[`${who}_mae`], s = m?.solar?.[`${who}_mae`];
@@ -364,7 +365,7 @@ function renderPoll() {
   // your record over finished matches
   let win = 0, loss = 0;
   for (const x of board?.matches ?? []) {
-    const pk = p[x.day];
+    const pk = p[x.issued_utc];
     if (!pk || !x.done || !x.leader || x.leader === "tie") continue;
     if (pk === x.leader) win++; else loss++;
   }

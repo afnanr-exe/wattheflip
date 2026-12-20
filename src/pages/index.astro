@@ -1,4 +1,5 @@
 ---
+import CallIt from "../components/CallIt.astro";
 import Base from "../layouts/Base.astro";
 import data from "../data/companies.json";
 // Scoreboard panel: count and first two names per energy type (alphabetical, as in the data file).
@@ -36,6 +37,8 @@ const groups = [
       <div class="sub">Same scoreboard, for sunshine.</div>
     </a>
   </div>
+
+  <CallIt />
 
   <a class="who" href="/companies/" aria-label={`Industry in action: see all ${data.companies.length} companies`}>
     <div class="who-head">
