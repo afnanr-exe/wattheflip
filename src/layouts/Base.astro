@@ -54,6 +54,7 @@ const tabs = [
       <span class="pulse" id="live-when"></span>
     </div>
   </div>
+  <p class="stale" id="stale" role="status" hidden></p>
   <main id="main"><slot /></main>
   <footer class="site">
     <div>
@@ -70,6 +71,13 @@ const tabs = [
       var tot = d.grid_total_mw || [], last = tot[tot.length - 1];
       document.getElementById("live-nuc").textContent = Math.round(now).toLocaleString("en-CA") + " MW" + (last ? " · " + Math.round(now / last * 100) + "% of Ontario" : "");
       document.getElementById("live-when").textContent = "IESO, " + new Date(d.last_hour_end_utc).toLocaleString("en-CA", { timeZone: "America/Toronto", hour: "numeric", minute: "2-digit" }) + " Toronto";
+      // Stale-data banner: the update runs hourly, so data older than 3 hours means something is late.
+      var age = Date.now() - Date.parse(d.last_hour_end_utc);
+      if (age > 3 * 3600 * 1000) {
+        var st = document.getElementById("stale");
+        st.textContent = "Data delayed. The newest IESO hour here is from " + new Date(d.last_hour_end_utc).toLocaleString("en-CA", { timeZone: "America/Toronto", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " (Toronto time), about " + Math.round(age / 3600000) + " hours ago. \"Right now\" numbers are out of date until the next update.";
+        st.hidden = false;
+      }
     }).catch(function () {});
     // Wind and solar: newest real hour from the forecaster's JSON (grid-connected farms).
     fetch("/data/forecaster/latest.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {

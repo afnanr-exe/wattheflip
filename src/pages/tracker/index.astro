@@ -1,5 +1,6 @@
 ---
 import Base from "../../layouts/Base.astro";
+import refurb from "../../data/refurb.json";
 ---
 <Base title="Ontario Nuclear Tracker" description="How much power Ontario's nuclear reactors are making, every hour, from IESO public data." current="tracker" energy="nuclear">
   <div class="trk">
@@ -46,7 +47,7 @@ import Base from "../../layouts/Base.astro";
       <div id="chart" style="width:100%"></div>
       <figcaption class="legend">
         <span><i class="sw out"></i>Power made</span>
-        <span><i class="sw full"></i>Most it could make</span>
+        <span><i class="sw full"></i><span id="lg-full">Most it could make</span></span>
       </figcaption>
     </figure>
 
@@ -65,18 +66,24 @@ import Base from "../../layouts/Base.astro";
           <dt>Most it could make</dt><dd>The reactor's official rating: its output when running flat out.</dd>
           <dt>Worked (capacity factor)</dt><dd>Power made ÷ most it could make. 100% means flat out the whole time. Reactors that are off count as 0.</dd>
           <dt>Off</dt><dd>Shut down. Usually for maintenance, refurbishment (a big rebuild) or retirement.</dd>
+          <dt>Refurbishing</dt><dd>Off for a planned rebuild that takes years. Basically, the reactor gets new core parts so it can run for decades more.</dd>
         </dl>
       </details>
       <details>
         <summary>Why are some reactors off?</summary>
-        <p>We only see the numbers, not the reason, so we don't guess. The operators explain their outages: <a href="https://www.opg.com/">OPG</a> (Darlington, Pickering) and <a href="https://www.brucepower.com/">Bruce Power</a> (Bruce). The regulator is the <a href="https://www.cnsc-ccsn.gc.ca/eng/reactors/power-plants/">CNSC</a>.</p>
+        <p>Most of them are being <b>refurbished</b>: a planned rebuild that takes several years. These are public plans, each with a source:</p>
+        <ul>
+          {refurb.units.map((r) => <li>{r.station} {r.unit}: {r.what}. Off since {r.since}. <a href={r.url}>{r.source}</a> ({r.date}).</li>)}
+        </ul>
+        <p>We only show "Refurbishing" while the IESO data also shows the reactor off. For any other reactor that is off, we only see the numbers, not the reason, so we don't guess. The operators explain their outages: <a href="https://www.opg.com/">OPG</a> (Darlington, Pickering) and <a href="https://www.brucepower.com/">Bruce Power</a> (Bruce). The regulator is the <a href="https://www.cnsc-ccsn.gc.ca/eng/reactors/power-plants/">CNSC</a>.</p>
+        <p>"Worked (in service)" leaves out refurbishing reactors, so you can see how the running fleet is doing. "Whole fleet" counts them as 0.</p>
       </details>
       <details>
         <summary>Sources and method</summary>
         <ul>
           <li>Power made: <a href="https://reports-public.ieso.ca/public/GenOutputCapability/">IESO hourly generator report</a> and <a href="https://reports-public.ieso.ca/public/GenOutputCapabilityMonth/">monthly files</a> (since May 2019, the oldest public).</li>
           <li>Most it could make: official net ratings from <a href="https://pris.iaea.org/PRIS/home.aspx">IAEA PRIS</a>, read via the <a href="https://world-nuclear.org/nuclear-reactor-database/details/DARLINGTON-1">World Nuclear Association database</a> (checked 2026-12-19). 2026 uses 2025 ratings.</li>
-          <li>Share of Ontario's power = nuclear ÷ all generators on the IESO grid that hour. Rooftop solar is not included.</li>
+          <li>Share of power made on Ontario's grid = nuclear ÷ all generators on the IESO grid that hour. This includes power later sold to neighbours, and leaves out imports and rooftop solar.</li>
           <li>Low power = available capacity under 90% of the rating. Bruce 3 and Pickering 5 and 7 have reported a little above their rating, so they can show over 100%.</li>
           <li>"Since 2019" shows monthly averages. Times are Toronto time. The IESO may revise recent hours.</li>
           <li>Data: <a href="/data/tracker/latest.json">latest.json</a>, <a href="/data/tracker/monthly.json">monthly.json</a>. Code: <a href="https://github.com/afnanr-exe/wattheflip">GitHub</a>. Educational only, not an official or safety tool.</li>
@@ -141,6 +148,7 @@ import Base from "../../layouts/Base.astro";
   .more dl { margin: 0; font-size: 0.9rem; }
   .more dt { font-weight: 700; margin-top: 0.5rem; }
   .more dd { margin: 0.1rem 0 0; }
+  .hero .src { font-size: 0.8rem; color: var(--neutral); margin: 0.2rem 0 0; }
   @media (max-width: 40rem) { .hero { grid-template-columns: 1fr; } }
   @media (max-width: 34rem) {
     .seg { margin-left: 0; }
