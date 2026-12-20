@@ -6,13 +6,13 @@
    Text-sized colours are checked for WCAG AA (4.5:1) on their background. */
 :root {
   /* base */
-  --base: #f6f4ef;      /* page */
+  --base: #ffffff;      /* page: clear white (Afnan: no cream/yellowish) */
   --panel: #ffffff;     /* cards */
-  --sunk: #eeebe4;      /* tracks, strips */
-  --line: #e0dcd3;      /* hairlines */
+  --sunk: #f2f3f5;      /* tracks, strips */
+  --line: #e4e6ea;      /* hairlines */
   --text: #171012;      /* ink = locked base dark */
-  --neutral: #5f5a52;   /* secondary text */
-  --off: #a89f91;       /* switched off */
+  --neutral: #575a61;   /* secondary text */
+  --off: #a3a6ad;       /* switched off */
   --warn: #b0501f;      /* reduced (text-safe) */
   --warn-tint: #f6e3d6;
 
@@ -34,6 +34,8 @@
   --r: 10px;
   color-scheme: light;
 }
+/* pastel ash rose variant */
+html[data-tone="rose"]:not([data-theme="dark"]) { --base: #f6eff0; --sunk: #ecdfe1; --line: #e2d3d6; --neutral: #5e5559; --off: #ab9ea2; }
 [data-energy="wind"]  { --e: var(--wind); --e-ink: var(--wind-ink); --e-tint: var(--wind-tint); }
 [data-energy="solar"] { --e: var(--sol);  --e-ink: var(--sol-ink);  --e-tint: var(--sol-tint); --btn-text: #171012; }
 [data-energy="hydro"] { --e: var(--hyd);  --e-ink: var(--hyd-ink);  --e-tint: var(--hyd-tint); }
