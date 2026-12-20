@@ -121,9 +121,9 @@ function renderStats(k: any) {
     c.append(el("div", label, "label"), big, el("div", sub, "sub"));
     box.append(c);
   };
-  card("Average, next 48 h", fmtMW(avg(ours)), fmtMW(avg(ie)), "Ours vs IESO");
+  card("Average, next 2 days", fmtMW(avg(ours)), fmtMW(avg(ie)), "Ours vs IESO");
   const po = peak(ours), pi = peak(ie);
-  card("Highest hour, next 48 h", fmtMW(po?.mw), fmtMW(pi?.mw),
+  card("Highest hour, next 2 days", fmtMW(po?.mw), fmtMW(pi?.mw),
     `Ours at ${po ? fmtTime(po.t) : "n/a"}, IESO at ${pi ? fmtTime(pi.t) : "n/a"}`);
   card("Farms' full capacity", fmtMW(k.capacity_mw), "", "If every farm ran flat out (latest IESO value)");
   (box.lastChild as HTMLElement).querySelector(".big")!.replaceChildren(el("span", fmtMW(k.capacity_mw)));
@@ -205,7 +205,7 @@ function renderMainChart(k: any) {
   const now = Date.now() / 1000;
   const issue = toSec(latest.issued_utc);
 
-  $("chart-title").textContent = `${cap(kind)}: next 48 hours (power in MW)`;
+  $("chart-title").textContent = `${cap(kind)} forecast, next 2 days (power in MW)`;
   const opts: uPlot.Options = {
     width: width("chart"), height: narrow() ? 320 : 360,
     cursor: { y: false, points: { size: 8 } },

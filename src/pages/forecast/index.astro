@@ -1,9 +1,9 @@
 ---
 import Base from "../../layouts/Base.astro";
 ---
-<Base title="Wind and solar forecast: how accurate is it?" description="Our 48 hour forecast of Ontario's grid-connected wind and solar output, tested on a full year of data and scored live against the IESO's forecast." current="wind" energy="wind">
-  <p class="muted" style="margin:0">Data / Forecaster <span class="badge">not yet expert reviewed</span></p>
-  <h1>Ontario wind and solar forecast</h1>
+<Base title="2-day wind and solar forecast" description="Our 2-day forecast of Ontario's grid-connected wind and solar output, tested on a full year of data and scored live against the IESO's forecast." current="wind" energy="wind">
+  <p class="muted" style="margin:0">2-day forecast <span class="badge">not yet expert reviewed</span></p>
+  <h1>2-day wind and solar forecast</h1>
   <p>We predict how much power Ontario's wind and solar farms will make over the next 2 days, then check it against what really happened.</p>
 
   <div class="tabs" role="group" aria-label="Choose wind or solar">
@@ -12,7 +12,7 @@ import Base from "../../layouts/Base.astro";
   </div>
 
 
-  <h2 id="chart-title">Next 48 hours</h2>
+  <h2 id="chart-title">Wind forecast</h2>
   <ul class="key" aria-label="What the lines mean">
     <li><span class="sw actual"></span><strong>Actual</strong>: what the farms really made. This is the referee.</li>
     <li><span class="sw ours"></span><strong>Our forecast</strong>: our model's guess.</li>
@@ -48,7 +48,7 @@ import Base from "../../layouts/Base.astro";
   <div class="chart-box"><div id="bt-chart" style="width:100%"></div></div>
 
   <h2>Call it</h2>
-  <p>Who will be closer to Actual over this forecast's 48 hours: our model, or the IESO? Pick one. The score updates every hour.</p>
+  <p>Who will be closer to Actual over these 2 days: our model, or the IESO? Pick one. The score updates every hour.</p>
   <div class="tabs" role="group" aria-label="Your pick">
     <button class="btn" data-pick="ours" aria-pressed="false">Our forecast</button>
     <button class="btn" data-pick="ieso" aria-pressed="false">IESO forecast</button>
