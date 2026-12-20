@@ -123,7 +123,7 @@ def scoreboard(act: pd.DataFrame) -> dict:
             if ours.index[-1] > y.index[-1]:
                 continue
             issue = pd.Timestamp(rec["issued_utc"])
-            days.append(day)
+            days.append(issue)
             for name, s in [("ours", ours), ("ieso", theirs), *per_model.items()]:
                 for t, v in s.items():
                     if not np.isnan(v):
@@ -134,7 +134,7 @@ def scoreboard(act: pd.DataFrame) -> dict:
             for n, v in series.items():
                 s = pd.Series(list(v.values()), index=pd.MultiIndex.from_tuples(list(v)), dtype=float)
                 preds[n] = s
-            issues = scoring.issue_times(days)
+            issues = pd.DatetimeIndex(days)
             rows = scoring.by_lead(y, issues, preds)
             res["all"] = {"summary": scoring.summary(rows, list(preds)), "by_lead": rows}
             recent = issues[-config.ROLLING_DAYS:]
@@ -189,16 +189,28 @@ def write_latest(day, issue, act, fcs, reports, late=False):
 
 def main(argv):
     """Hourly: refresh actuals and scores. Once a day (first run after 06:00 EST, or
-    with --forecast): also make the new 48 h forecast. --train forces retraining."""
+    with --forecast): also make the new 48 h forecast. --train forces retraining.
+    --now: replace today's forecast with one issued at the current hour, matched
+    against the IESO forecast issued at or before the same hour (a fair, scored match)."""
     force_train = "--train" in argv
     now = _now_est()
     day = now.date() if now.hour >= config.ISSUE_HOUR_EST else now.date() - timedelta(days=1)
     issue = scoring.issue_time(day)
     ours_path = config.ARCHIVE / "ours" / f"{day.isoformat()}.json"
-    make_forecast = force_train or "--forecast" in argv or not ours_path.exists()
-    print("issue time (UTC):", issue, "| new forecast:", make_forecast)
+    make_forecast = force_train or "--forecast" in argv or "--now" in argv or not ours_path.exists()
 
     print("IESO forecasts archived:", ieso.archive_ieso_forecasts())
+    if "--now" in argv:
+        issue = pd.Timestamp.now(tz="UTC").floor("h")
+        fc = ieso.vg_forecast_at(day, now.hour)
+        if fc is None:
+            raise SystemExit("no IESO forecast issued yet for this hour")
+        (config.ARCHIVE / "ieso" / f"{day.isoformat()}.json").write_text(
+            json.dumps(fc, separators=(",", ":")))
+        print("IESO forecast matched:", fc["issued_est"])
+    elif ours_path.exists() and not make_forecast:
+        issue = pd.Timestamp(json.loads(ours_path.read_text())["issued_utc"])
+    print("issue time (UTC):", issue, "| new forecast:", make_forecast)
 
     first = min([pd.Timestamp(k).date() for k in load_archive("ours")] + [day - timedelta(days=30)])
     act = ieso.actuals(first - timedelta(days=3), day)
