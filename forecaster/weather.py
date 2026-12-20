@@ -163,6 +163,8 @@ def previous(kind: str, start: date, end: date, day: int, variables: list[str] |
     s = date(start.year, start.month, 1)
     while s <= end:
         e = min((pd.Timestamp(s) + pd.offsets.MonthEnd(0)).date(), end)
+        if kind == "wind":       # 12 points: smaller pieces, or the server times out
+            e = min(e, s + timedelta(days=9))
         tag = hashlib.sha1(",".join(names).encode()).hexdigest()[:6]
         path = config.CACHE / f"prev_{config.WEATHER_MODEL}_{tag}_{kind}_{s.isoformat()}_{e.isoformat()}.csv.gz"
         if path.exists():
