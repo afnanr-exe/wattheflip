@@ -6,7 +6,7 @@
       "type": "nuclear",
       "where": "Pickering, Ontario",
       "url": "https://www.atkinsrealis.com",
-      "text": "Its Candu Energy unit and Aecon hold a contract worth about $1.7 billion to replace the fuel channels, feeders and boilers in Pickering Unit 5. It is the first of four Pickering B units to be refurbished, which basically means rebuilt inside so they can run for decades more.",
+      "text": "An engineering firm whose Candu Energy unit is rebuilding Pickering Unit 5 with Aecon, so it can keep making low-carbon power for decades more.",
       "sources": [
         {
           "label": "ANS Nuclear News",
@@ -20,7 +20,7 @@
       "type": "nuclear",
       "where": "Tiverton, Ontario",
       "url": "https://www.brucepower.com",
-      "text": "Rebuilding Units 3 to 8 one at a time. Each rebuild swaps a reactor's 480 fuel channels, its feeder tubes and its steam generators. Unit 6 is done, and Unit 4 went offline in February 2025 for about three years of work.",
+      "text": "Runs the Bruce nuclear station and is rebuilding six of its reactors one by one, so they can keep making low-carbon power for decades more.",
       "sources": [
         {
           "label": "Bruce Power",
@@ -34,7 +34,7 @@
       "type": "nuclear",
       "where": "Cambridge, Ontario",
       "url": "https://www.bwxt.com",
-      "text": "Builds large nuclear-grade parts, like steam generators, in Cambridge, Ontario. In November 2026 Westinghouse gave it contracts to qualify for making AP1000 reactor parts.",
+      "text": "A Cambridge, Ontario factory that makes big nuclear parts like steam generators, and in 2026 started qualifying to build parts for new AP1000 reactors.",
       "sources": [
         {
           "label": "BWXT release (via BNN Bloomberg)",
@@ -48,7 +48,7 @@
       "type": "nuclear",
       "where": "Darlington, Ontario",
       "url": "https://www.opg.com",
-      "text": "Building the first of four planned BWRX-300 small modular reactors at the Darlington site. A small modular reactor is basically a 300 MW reactor built from factory-made parts. OPG got its construction licence in April 2025 and aims to connect to the grid by the end of 2030.",
+      "text": "Ontario's government-owned power company, building the first of four small modular reactors at Darlington, aiming to send power to the grid by the end of 2030.",
       "sources": [
         {
           "label": "CNSC project page",
@@ -67,7 +67,7 @@
       "type": "wind",
       "where": "Côte-de-Beaupré, Québec",
       "url": "https://www.boralex.com",
-      "text": "With Hydro-Québec and Énergir, started building the Des Neiges wind farms near Québec City in March 2026. The full plan is 1,200 MW in three sectors, with the first two due in 2027 and 2028.",
+      "text": "A Québec renewable energy company building the 1,200 MW Des Neiges wind farms with Hydro-Québec and Énergir, Canada's largest wind project.",
       "sources": [
         {
           "label": "Boralex",
@@ -81,7 +81,7 @@
       "type": "wind",
       "where": "Gaspésie, Québec",
       "url": "https://www.innergex.com",
-      "text": "Its 102 MW Mesgi'g Ugju's'n 2 wind farm in Québec started commercial operation in December 2026. It is owned 50/50 with the business corporation of three Mi'gmaq communities.",
+      "text": "A Québec renewable energy company whose 102 MW Mesgi'g Ugju's'n 2 wind farm, half-owned by three Mi'gmaq communities, started running in December 2026.",
       "sources": [
         {
           "label": "Report of Innergex announcement",
@@ -95,7 +95,7 @@
       "type": "wind",
       "where": "Bas-Saint-Laurent, Québec",
       "url": "https://www.kruger.com",
-      "text": "Started building the 196 MW Saint-Paul-de-Montminy wind farm in Québec in April 2026, with Alliance de l'énergie de l'Est and Potentia Renewables. It aims to start running in December 2027.",
+      "text": "The energy arm of Montréal's Kruger Inc., building the 196 MW Saint-Paul-de-Montminy wind farm in Québec, due to run by December 2027.",
       "sources": [
         {
           "label": "Kruger release (Newswire)",
@@ -109,7 +109,7 @@
       "type": "solar",
       "where": "Estevan, Saskatchewan",
       "url": "",
-      "text": "Building the 100 MW Turning Sun solar project near Estevan, Saskatchewan. Ocean Man Nakoda Nation owns 10%, and the federal government put in $15 million in June 2026.",
+      "text": "A solar developer building the 100 MW Turning Sun solar farm near Estevan, Saskatchewan, part-owned by Ocean Man Nakoda Nation.",
       "sources": [
         {
           "label": "Natural Resources Canada",
@@ -123,7 +123,7 @@
       "type": "solar",
       "where": "Québec",
       "url": "https://www.hydroquebec.com",
-      "text": "Ran its first call for solar farms, for up to 300 MW. It got 60 bids totalling 481 MW, and plans to name the winners in early 2027.",
+      "text": "Québec's government-owned power company, running its first call for up to 300 MW of solar farms, with 60 bids in and winners due in early 2027.",
       "sources": [
         {
           "label": "Hydro-Québec",
@@ -137,7 +137,7 @@
       "type": "solar",
       "where": "Sault Ste. Marie area, Ontario",
       "url": "https://www.neoen.com",
-      "text": "Won two 20-year IESO contracts in April 2026 for Ontario solar farms, each 50% owned by a First Nation. The bigger one, with Garden River First Nation, is planned at 200 MW and would be Ontario's largest solar farm by its 2030 target.",
+      "text": "A renewable energy company planning Ontario's largest solar farm (200 MW) near Sault Ste. Marie, half-owned by Garden River First Nation, for 2030.",
       "sources": [
         {
           "label": "Energy Global",
@@ -156,7 +156,7 @@
       "type": "solar",
       "where": "near Edmonton, Alberta",
       "url": "https://www.siliconranch.com",
-      "text": "Runs the 58 MW Scotford solar project near Edmonton, which came online in 2024. Shell uses its power at the nearby Scotford refinery and chemicals plant.",
+      "text": "A solar company running the 58 MW Scotford solar farm near Edmonton, which supplies power to Shell's nearby refinery and chemicals plant.",
       "sources": [
         {
           "label": "PV Tech",
@@ -170,7 +170,7 @@
       "type": "wind",
       "where": "Appalaches region, Québec",
       "url": "https://patternenergy.com",
-      "text": "Developing the Broughton wind project in Québec, up to 150 MW, as a 50/50 partnership with local community and First Nations partners. Its power is contracted to Hydro-Québec, with construction targeted for 2027 and operation for 2029.",
+      "text": "A wind and solar developer planning the 150 MW Broughton wind farm in Québec as a 50/50 partnership with local community and First Nations partners.",
       "sources": [
         {
           "label": "Pattern Energy project page",
@@ -184,7 +184,7 @@
       "type": "infra",
       "where": "Toronto, Ontario",
       "url": "https://www.acciona.ca",
-      "text": "Leads Trillium Guideway Partners, with Amico and WSP, which is building the north part of Toronto's Ontario Line subway for Metrolinx: about 3 km of elevated track and five elevated stations, from the Don River to the Ontario Science Centre. Its energy arm also runs the 280 MW Forty Mile wind farm in Alberta.",
+      "text": "A Spanish infrastructure and renewable energy company leading the group that is building the north part of Toronto's Ontario Line subway: 3 km of elevated track and 5 stations.",
       "sources": [
         {
           "label": "Acciona project page",
@@ -208,7 +208,7 @@
       "type": "infra",
       "where": "Halifax, Nova Scotia",
       "url": "https://www.carboncure.com",
-      "text": "Makes systems that inject captured CO2 into fresh concrete, where it turns into a mineral and stays locked in. Basically, the concrete stores carbon and needs a bit less cement. The company reports over 690,000 tonnes of CO2 kept out of the air as of November 2025 (company figure).",
+      "text": "A Halifax tech company whose machines lock captured CO2 inside fresh concrete, which it says has kept over 690,000 tonnes of CO2 out of the air (company figure).",
       "sources": [
         {
           "label": "CarbonCure",
@@ -227,7 +227,7 @@
       "type": "infra",
       "where": "Mississauga, Ontario",
       "url": "https://www.ellisdon.com",
-      "text": "Used smart heating controls on three Ontario civil job sites in winter 2024 to 2025. The company reports this saved over 235,000 litres of diesel and 631 tonnes of CO2e (company figure).",
+      "text": "A Mississauga construction company that used smart heating controls on three Ontario job sites, saving over 235,000 litres of diesel in one winter (company figure).",
       "sources": [
         {
           "label": "EllisDon 2025 Impact Report",
@@ -241,7 +241,7 @@
       "type": "infra",
       "where": "Toronto, Ontario",
       "url": "https://www.pcl.com",
-      "text": "Built Limberlost Place at George Brown Polytechnic in Toronto, a 10-storey mass timber building designed to be net-zero carbon. Mass timber basically means big engineered wood beams and panels in place of some concrete and steel.",
+      "text": "A construction company that built Limberlost Place in Toronto, a 10-storey mass timber (engineered wood) building designed to be net-zero carbon.",
       "sources": [
         {
           "label": "PCL",
