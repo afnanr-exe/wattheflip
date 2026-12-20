@@ -44,6 +44,7 @@ const soon = ["Learn", "Careers", "Game", "About"];
       {tabs.map((t) => t.href
         ? <a class={`tab ${t.cls}`} href={t.href} aria-current={current === t.key ? "page" : undefined}><i class="chip"></i>{t.label}</a>
         : <span class={`tab ${t.cls} soon`} title="Coming soon"><i class="chip"></i>{t.label}</span>)}
+      <a class="tab" href="/companies/" aria-current={current === "companies" ? "page" : undefined}>Companies</a>
       {soon.map((s) => <span class="tab soon" title="Coming soon">{s}</span>)}
     </nav>
   </header>
