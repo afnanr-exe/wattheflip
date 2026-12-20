@@ -68,16 +68,32 @@ def _params(points: dict, variables: list[str]) -> dict:
 
 def live(kind: str) -> pd.DataFrame:
     points, variables = _which(kind)
+    variables = variables + _extra(kind)
     p = _params(points, variables) | {"forecast_days": 4, "past_days": 1}
     return _frame(_call(LIVE, p), list(points), variables)
 
 
 def history(kind: str, start: date, end: date) -> pd.DataFrame:
+    """Base inputs plus any extra inputs (downloaded and cached separately)."""
+    w = _history(kind, start, end, _which(kind)[1])
+    if _extra(kind):
+        w = w.join(_history(kind, start, end, _extra(kind)), how="left")
+    return w
+
+
+def _extra(kind: str) -> list[str]:
+    import os
+    if os.environ.get("FORECASTER_EXTRA", "1") == "0":    # train without the extra inputs
+        return []
+    return list(config.WIND_EXTRA) if kind == "wind" else []
+
+
+def _history(kind: str, start: date, end: date, variables: list[str]) -> pd.DataFrame:
     """Past forecasts. Saved per point and per quarter, so a run that stops halfway
     picks up where it left off, and reruns cost no API calls. 4 downloads at a time."""
     from concurrent.futures import ThreadPoolExecutor
 
-    points, variables = _which(kind)
+    points = _which(kind)[0]
     config.CACHE.mkdir(parents=True, exist_ok=True)
     tag = hashlib.sha1(",".join(variables).encode()).hexdigest()[:6]
     # One month per request: big requests time out on Open-Meteo's archive server.
@@ -87,6 +103,24 @@ def history(kind: str, start: date, end: date) -> pd.DataFrame:
         e = (pd.Timestamp(s) + pd.offsets.MonthEnd(0)).date()
         quarters.append((s, e))
         s = e + timedelta(days=1)
+
+    def cache_path(s, name):
+        return config.CACHE / f"wx_{config.WEATHER_MODEL}_{tag}_{kind}_{name}_{s.isoformat()}.csv.gz"
+
+    # Small variable sets: fetch all points of a month in ONE request (far fewer calls).
+    if len(variables) <= 2:
+        for s, e in quarters:
+            if e >= date.today() - timedelta(days=3):
+                continue
+            todo = {n: pt for n, pt in points.items() if not cache_path(s, n).exists()}
+            if not todo:
+                continue
+            p = _params(todo, variables) | {"start_date": s.isoformat(), "end_date": e.isoformat()}
+            df = _frame(_call(HIST, p), list(todo), variables)
+            for n in todo:
+                df[[c for c in df.columns if c.startswith(f"{n}__")]].to_csv(cache_path(s, n), compression="gzip")
+            print(f"weather {kind} extra {s:%Y-%m}: {len(todo)} points in one request")
+            time.sleep(2.0)
 
     def one(job):
         (s, e), (name, pt) = job
@@ -103,7 +137,7 @@ def history(kind: str, start: date, end: date) -> pd.DataFrame:
         return s, name, df, 1
 
     jobs = [(q, pt) for q in quarters for pt in points.items()]
-    with ThreadPoolExecutor(max_workers=4) as ex:
+    with ThreadPoolExecutor(max_workers=2) as ex:
         results = list(ex.map(one, jobs))
     calls = sum(r[3] for r in results)
     print(f"weather history {kind}: {calls} new requests, {len(jobs) - calls} from cache")

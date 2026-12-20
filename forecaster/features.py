@@ -77,7 +77,20 @@ def wind(w: pd.DataFrame, curve: dict | None = None) -> pd.DataFrame:
         f[f"{p}_dir_sin"] = np.sin(rad)
         f[f"{p}_dir_cos"] = np.cos(rad)
     f["mean_pc"] = np.nanmean(np.vstack(pcs), axis=0)
-    f["mean_temp"] = w[[f"{p}__temperature_2m" for p in config.WIND_POINTS]].mean(axis=1)
+    temps = w[[f"{p}__temperature_2m" for p in config.WIND_POINTS]]
+    f["mean_temp"] = temps.mean(axis=1)
+    if f"{next(iter(config.WIND_POINTS))}__surface_pressure" in w:
+        pres = w[[f"{p}__surface_pressure" for p in config.WIND_POINTS]].to_numpy()
+        rh = w[[f"{p}__relative_humidity_2m" for p in config.WIND_POINTS]].to_numpy()
+        t = temps.to_numpy()
+        # Air density from the ideal gas law, relative to the 1.225 kg/m3 standard.
+        # Power at a given speed scales with density, so mean_pc_rho = curve x density.
+        rho = pres * 100 / (287.05 * (t + 273.15)) / 1.225
+        f["density"] = np.nanmean(rho, axis=1)
+        f["mean_pc_rho"] = np.nanmean(np.vstack(pcs).T * rho, axis=1)
+        # Icing weather: near or below freezing and close to saturated air.
+        # Share of the 12 wind regions where that is true right now.
+        f["icing_share"] = np.nanmean(((t > -10) & (t < 1) & (rh > 92)).astype(float), axis=1)
     X = pd.DataFrame(f, index=w.index)
     return _drop_empty(X.join(_time_cols(w.index)))
 
@@ -92,7 +105,8 @@ def _drop_empty(X: pd.DataFrame) -> pd.DataFrame:
 
 # Columns the simple regression is allowed to use (it gets the physics-shaped ones only).
 def wind_linear_cols(X: pd.DataFrame) -> list[str]:
-    return [c for c in X.columns if c.endswith("_pc")] + ["mean_pc", "mean_temp"]
+    extra = [c for c in ("mean_pc_rho", "icing_share") if c in X.columns]
+    return [c for c in X.columns if c.endswith("_pc")] + ["mean_pc", "mean_temp"] + extra
 
 
 def solar(w: pd.DataFrame, curve: dict | None = None) -> pd.DataFrame:

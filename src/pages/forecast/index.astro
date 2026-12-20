@@ -1,73 +1,109 @@
 ---
 import Base from "../../layouts/Base.astro";
 ---
-<Base title="48 hour wind and solar forecast" description="Our 48 hour forecast of Ontario's grid-connected wind and solar output, compared live with the IESO's forecast and with what really happened." current="wind" energy="wind">
+<Base title="Wind and solar forecast: how accurate is it?" description="Our 48 hour forecast of Ontario's grid-connected wind and solar output, tested on a full year of data and scored live against the IESO's forecast." current="wind" energy="wind">
   <p class="muted" style="margin:0">Data / Forecaster <span class="badge">not yet expert reviewed</span></p>
-  <h1>Ontario wind and solar, next 48 hours</h1>
-  <p>Each morning at 6:00 (Eastern Standard Time) this page makes a fresh forecast of how much power Ontario's grid-connected wind and solar farms will make. Then it keeps score, hour by hour, against the IESO's own forecast and against what really happened.</p>
-  <p class="muted" id="stamp">Loading forecast...</p>
+  <h1>Ontario wind and solar forecast</h1>
+  <p>Our guess for how much power Ontario's wind and solar farms will make in the next 48 hours. We check every guess against what really happened, and against the official guess from the IESO (the agency that runs Ontario's grid).</p>
 
   <div class="tabs" role="group" aria-label="Choose wind or solar">
     <button class="btn" data-kind="wind" aria-pressed="true">Wind</button>
     <button class="btn" data-kind="solar" aria-pressed="false">Solar</button>
   </div>
 
-  <div class="cards" id="stats" aria-live="polite"></div>
 
-  <h2 id="chart-title">Forecast vs IESO vs actual</h2>
-  <p class="muted">MW = megawatts. Basically, how much power is coming out right now. Hover or tap the chart to read every line at that hour.</p>
+  <h2 id="chart-title">Next 48 hours</h2>
+  <p class="muted" id="stamp">Loading forecast...</p>
+  <ul class="key" aria-label="What the lines mean">
+    <li><span class="sw actual"></span><strong>Actual</strong>: what the farms really made. This is the referee.</li>
+    <li><span class="sw ours"></span><strong>Our forecast</strong>: our model's guess.</li>
+    <li><span class="sw ieso"></span><strong>IESO forecast</strong>: the grid operator's official guess.</li>
+      </ul>
   <div id="chart" style="width:100%"></div>
+  <p class="muted">Plain part: hours that already happened, with what earlier forecasts said about them. Shaded part: the new forecast for what comes next. MW = megawatts, basically how much power is flowing.</p>
+  <div class="cards" id="stats" aria-live="polite"></div>
   <details>
     <summary>Show this chart as a table</summary>
     <div class="table-wrap"><table id="chart-table"></table></div>
   </details>
 
+  <h2 id="acc-title">How accurate is it?</h2>
+  <p class="muted">Us vs the IESO is scored live only (see "Call it" and the full scoreboard), because the IESO deletes its old forecasts after about 30 days and our year test is not like-for-like with them.</p>
+  <p class="muted">"Miss" = the average gap between a guess and Actual, as a percent of the farms' full capacity. Lower is better.</p>
+  <div class="cards" id="acc" aria-live="polite"></div>
+  <p class="muted" id="acc-note"></p>
+
+  <p class="muted"><span class="sw base"></span> <strong>Lazy guess</strong> = "same as this hour yesterday". Any real forecast should beat it.</p>
+  <h3 id="daily-title">Daily miss over the past year</h3>
+  <p class="muted">Each point is one day's average miss (7 day average, to smooth the noise), for our forecast and for the lazy guess.</p>
+  <div id="daily-chart" style="width:100%"></div>
+
+  <h3 id="bt-title">Our forecast vs Actual, hour by hour</h3>
+  <p class="muted">A fair test: for each month, the model learned only from earlier data, then predicted that month blind. Pick a time range.</p>
+  <div class="tabs" role="group" aria-label="Time range">
+    <button class="btn" data-range="7" aria-pressed="false">Week</button>
+    <button class="btn" data-range="30" aria-pressed="true">Month</button>
+    <button class="btn" data-range="365" aria-pressed="false">Year</button>
+  </div>
+  <div id="bt-chart" style="width:100%"></div>
+
   <h2>Call it</h2>
-  <p>Who will be closer over today's 48 hours: our model, or the IESO? Pick one. The score updates every hour as real data comes in.</p>
+  <p>Who will be closer to Actual over this forecast's 48 hours: our model, or the IESO? Pick one. The score updates every hour.</p>
   <div class="tabs" role="group" aria-label="Your pick">
-    <button class="btn" data-pick="ours" aria-pressed="false">Watt the Flip model</button>
+    <button class="btn" data-pick="ours" aria-pressed="false">Our forecast</button>
     <button class="btn" data-pick="ieso" aria-pressed="false">IESO forecast</button>
   </div>
   <div class="cards" id="match"></div>
   <p class="muted" id="record"></p>
-  <p class="muted"><small>Just for fun. No money and no prizes. Your picks stay in this browser only and are never sent anywhere. "Closer" means a lower average error over wind and solar together, for the hours that have happened so far.</small></p>
+  <p class="muted"><small>Just for fun. No money and no prizes. Your picks stay in this browser only. "Closer" = lower average miss over wind and solar together, for the hours that have happened so far.</small></p>
 
-  <h2>Scoreboard</h2>
-  <p>Error is shown as a percent of the farms' available capacity, so wind and solar can be compared. Lower is better.</p>
-  <ul>
-    <li><strong>MAE</strong>: basically, the average miss.</li>
-    <li><strong>RMSE</strong>: like MAE, but big misses count extra.</li>
-    <li><strong>Skill</strong>: how much better than "same hour yesterday". 0 = no better, 1 = perfect.</li>
-  </ul>
-  <div class="table-wrap"><table id="score-table"></table></div>
-  <h3 id="lead-title">Average miss by forecast hour</h3>
-  <p class="muted" id="lead-note"></p>
-  <div id="lead-chart" style="width:100%"></div>
-
-  <h3>Recent matches</h3>
-  <div class="table-wrap"><table id="matches-table"></table></div>
+  <details>
+    <summary><strong>Full scoreboard</strong> (by forecast hour, all matches)</summary>
+    <ul>
+      <li><strong>Miss (MAE)</strong>: basically, the average gap.</li>
+      <li><strong>Big-miss score (RMSE)</strong>: like the miss, but big misses count extra.</li>
+      <li><strong>Skill</strong>: how much better than the lazy guess. 0 = no better, 1 = perfect.</li>
+    </ul>
+    <div class="table-wrap"><table id="score-table"></table></div>
+    <h3 id="lead-title">Live miss by forecast hour</h3>
+    <p class="muted" id="lead-note"></p>
+    <div id="lead-chart" style="width:100%"></div>
+    <h3>Recent matches</h3>
+    <div class="table-wrap"><table id="matches-table"></table></div>
+  </details>
 
   <h2>How the forecast works</h2>
   <ol>
-    <li><strong>Weather in.</strong> We pull the Canadian GEM weather model forecast (through Open-Meteo) for 12 wind regions and 4 solar regions across Ontario.</li>
-    <li><strong>Physics-shaped inputs.</strong> Wind speed goes through a generic turbine power curve. Basically: no power below about 3 m/s, power grows with the cube of speed, flat above about 12 m/s, and turbines stop in storms above about 25 m/s. Solar is set to zero when the sun is down.</li>
-    <li><strong>Two models compete.</strong> A simple regression (a weighted sum you could write on one line) and LightGBM (basically hundreds of small if-then rules, each fixing the last one's mistakes). Both train on about 2.5 years, then get tested on the next 6 months they never saw. The winner is shown.</li>
+    <li><strong>Weather in.</strong> Canada's GEM weather model forecast (through Open-Meteo) for 12 wind regions and 4 solar regions across Ontario.</li>
+    <li><strong>Physics first.</strong> Wind speed goes through a turbine power curve. Basically: no power in light wind, power grows fast as wind picks up, then levels off at full power, and turbines stop in storms. Cold, dense air pushes harder, so we adjust for air density. We also flag icing weather (near freezing and very damp), which can ice up blades. Solar is set to zero when the sun is down.</li>
+    <li><strong>Two models compete.</strong> A simple regression (a weighted sum you could write on one line) and LightGBM (basically hundreds of small if-then rules, each fixing the last one's mistakes). The one with the smaller miss in testing is shown.</li>
     <li><strong>Keep score.</strong> Every forecast is saved and scored against real IESO data. If the last 14 days get clearly worse than the test, the models retrain.</li>
   </ol>
   <div class="card" id="model-card"></div>
 
   <h2>Limits and methods</h2>
   <ul>
-    <li><strong>Grid-connected farms only.</strong> Wind and solar connected to the IESO-controlled grid. Rooftop and other "embedded" solar on local wires is not included, so this is far less than all the solar in Ontario.</li>
-    <li><strong>Capacity factor</strong> = output / available capacity. Basically, how hard the farms are working compared to what they could make right now.</li>
-    <li><strong>Times.</strong> IESO reports in Eastern Standard Time all year. This page shows times in Toronto local time.</li>
-    <li><strong>Curtailment.</strong> Sometimes the IESO asks wind farms to turn down when there is too much power. Real output then drops below what the wind allowed. We do not model this yet.</li>
+    <li><strong>Grid-connected farms only.</strong> Rooftop and other small "embedded" solar on local wires is not included.</li>
+    <li><strong>Curtailment.</strong> Sometimes the IESO tells wind farms to turn down when there is too much power. Actual then drops below what the wind allowed. We do not model this yet, so those hours count as misses.</li>
+    <li><strong>Year test caveat.</strong> The full-year test feeds the model archived short-range weather forecasts. Live, hours 25 to 48 use older weather forecasts, so expect live misses to be a bit bigger. The live scoreboard is the final word.</li>
+    <li><strong>Fair match with the IESO.</strong> Each match compares our forecast with the IESO forecast issued just before ours, over the same hours. The IESO has far more information (for example plant-level data), so beating it is hard.</li>
+    <li><strong>Times</strong> are shown in Toronto local time. IESO reports in Eastern Standard Time all year.</li>
     <li><strong>Weather regions</strong> are approximate region centres, not exact farm sites.</li>
-    <li><strong>Backtest caveat.</strong> The 6 month test uses archived short-range weather forecasts, so hours far ahead look a little better there than they do live. The live scoreboard is the honest number.</li>
-    <li><strong>Fair comparison.</strong> We compare with the IESO forecast issued just before our 6:00 run, for the same 48 hours. The IESO forecast is made with far more information (for example, plant-level data), so beating it is hard.</li>
   </ul>
   <p class="muted">Sources: <a href="https://reports-public.ieso.ca/public/GenOutputCapability/">IESO Generator Output and Capability</a>, <a href="https://reports-public.ieso.ca/public/VGForecastSummary/">IESO Variable Generation Forecast Summary</a>, <a href="https://open-meteo.com/en/docs">Open-Meteo Forecast API</a> and <a href="https://open-meteo.com/en/docs/historical-forecast-api">Historical Forecast API</a>. Code: <a href="https://github.com/afnanr-exe/wattheflip">github.com/afnanr-exe/wattheflip</a>.</p>
 </Base>
+
+<style>
+  .key { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: .35rem; }
+  .key li { display: flex; align-items: baseline; gap: .5rem; }
+  .sw { display: inline-block; width: 22px; height: 0; border-top: 3px solid; flex: none; transform: translateY(-3px); }
+  .sw.actual { border-color: var(--c-actual); }
+  .sw.ours { border-color: var(--e-ink); }
+  .sw.ieso { border-color: var(--c-ieso); border-top-style: dashed; }
+  .sw.base { border-color: var(--c-base); border-top-style: dotted; }
+  #acc .card .big { font-size: 2rem; }
+  details > summary { cursor: pointer; margin: 1rem 0; }
+</style>
 
 <script>
   import "../../scripts/forecast.ts";

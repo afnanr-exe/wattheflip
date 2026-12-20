@@ -5,6 +5,12 @@ const files = {
   forecaster: ["latest.json", "scoreboard.json"],
   tracker: ["latest.json", "monthly.json"],
 };
+// The year-long test results live next to the models.
+mkdirSync("public/data/forecaster", { recursive: true });
+for (const k of ["wind", "solar"]) {
+  const src = `data/forecaster/models/${k}_backtest.json`;
+  if (existsSync(src)) copyFileSync(src, `public/data/forecaster/backtest_${k}.json`);
+}
 for (const [dir, names] of Object.entries(files)) {
   const out = `public/data/${dir}`;
   mkdirSync(out, { recursive: true });

@@ -153,6 +153,25 @@ def needs_retrain(kind: str, report: dict, board: dict) -> bool:
     return bool(live and live > test * config.RETRAIN_MARGIN)
 
 
+def past_forecasts(kind: str, times, issue) -> tuple[list, list]:
+    """For hours before this forecast: what earlier forecasts (ours and IESO's) said,
+    using the newest one issued before each hour. Lets the chart compare all three
+    lines on hours that already happened."""
+    ours_all, ieso_all = load_archive("ours"), load_archive("ieso")
+    o, i = {}, {}
+    for day in sorted(set(ours_all) | set(ieso_all)):
+        rec = ours_all.get(day)
+        if rec and kind in rec and pd.Timestamp(rec["issued_utc"]) < issue:
+            r = rec[kind]
+            for t, v in zip(r["times"], r["cf"][r["shown_model"]]):
+                o[t] = round(v * r["capacity_mw"], 1)
+        ie = ieso_all.get(day, {})
+        if scoring.issue_time(day) < issue:
+            i.update({t: v for t, v in ie.get(kind, {}).items()})
+    ts = [_ts(t) for t in times]
+    return [o.get(t) for t in ts], [i.get(t) for t in ts]
+
+
 def write_latest(day, issue, act, fcs, reports, late=False):
     ie_path = config.ARCHIVE / "ieso" / f"{day.isoformat()}.json"
     ie = json.loads(ie_path.read_text()) if ie_path.exists() else {}
@@ -178,6 +197,8 @@ def write_latest(day, issue, act, fcs, reports, late=False):
             "ieso_mw": [ie.get(kind, {}).get(t) for t in f["times"]],
             "actual_times": [_ts(t) for t in recent.index],
             "actual_mw": [None if np.isnan(v) else round(float(v), 1) for v in recent[f"{kind}_mw"]],
+            "past_ours_mw": past_forecasts(kind, recent.index, issue)[0],
+            "past_ieso_mw": past_forecasts(kind, recent.index, issue)[1],
             "backtest": reports[kind]["backtest"],
             "backtest_test": reports[kind]["test"],
             "top_inputs": reports[kind].get("top_inputs_lightgbm", [])[:8],

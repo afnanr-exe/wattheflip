@@ -7,17 +7,17 @@
  },
  "inputs_dropped": [],
  "regression_weights": {
-  "bruce_pc": 0.075,
-  "huron_pc": 0.06056,
-  "lambton_pc": 0.07521,
-  "chatham_kent_pc": 0.12908,
+  "bruce_pc": 0.07499,
+  "huron_pc": 0.06057,
+  "lambton_pc": 0.0752,
+  "chatham_kent_pc": 0.12907,
   "essex_pc": 0.03959,
-  "norfolk_pc": 0.03449,
-  "niagara_pc": 0.08208,
+  "norfolk_pc": 0.03448,
+  "niagara_pc": 0.08209,
   "dufferin_pc": 0.04528,
   "kingston_pc": 0.03246,
   "east_pc": -0.00393,
-  "northeast_pc": 0.03484,
+  "northeast_pc": 0.03483,
   "sault_pc": 0.02522,
   "mean_pc": 0.08606,
   "mean_temp": -0.00095
@@ -32,7 +32,7 @@
   "2026-12-18"
  ],
  "hours_train": 21936,
- "hours_test": 4387,
+ "hours_test": 4388,
  "winner": "lightgbm",
  "backtest": {
   "regression": {
@@ -50,6 +50,26 @@
    "rmse": 23.869
   }
  },
+ "walk_forward_12m": {
+  "regression": {
+   "mae": 4.585,
+   "rmse": 6.082,
+   "skill_vs_persistence": 0.787
+  },
+  "lightgbm": {
+   "mae": 3.553,
+   "rmse": 4.842,
+   "skill_vs_persistence": 0.835
+  },
+  "persistence": {
+   "mae": 21.539,
+   "rmse": 27.871
+  }
+ },
+ "walk_forward_range": [
+  "2025-12-19",
+  "2026-12-18"
+ ],
  "backtest_by_lead": [
   {
    "lead": 1,
@@ -537,64 +557,64 @@
  "top_inputs_lightgbm": [
   {
    "input": "mean_pc",
-   "share": 0.6977
-  },
-  {
-   "input": "chatham_kent_pc",
-   "share": 0.0727
+   "share": 0.6951
   },
   {
    "input": "huron_ws100",
-   "share": 0.0716
+   "share": 0.1012
   },
   {
-   "input": "huron_pc",
-   "share": 0.0377
+   "input": "chatham_kent_pc",
+   "share": 0.0769
   },
   {
    "input": "chatham_kent_ws100",
-   "share": 0.0142
+   "share": 0.0133
   },
   {
-   "input": "lambton_ws100",
-   "share": 0.0101
+   "input": "huron_pc",
+   "share": 0.0116
   },
   {
    "input": "bruce_pc",
-   "share": 0.0088
+   "share": 0.0091
+  },
+  {
+   "input": "niagara_pc",
+   "share": 0.0081
   },
   {
    "input": "lambton_gust10",
-   "share": 0.0078
-  },
-  {
-   "input": "bruce_ws100",
-   "share": 0.0075
+   "share": 0.0077
   },
   {
    "input": "bruce_gust10",
-   "share": 0.0061
+   "share": 0.0062
+  },
+  {
+   "input": "bruce_ws100",
+   "share": 0.006
   },
   {
    "input": "chatham_kent_gust10",
-   "share": 0.0054
+   "share": 0.0053
   },
   {
    "input": "doy_cos",
    "share": 0.0051
   },
   {
-   "input": "niagara_pc",
-   "share": 0.0048
-  },
-  {
-   "input": "lambton_pc",
-   "share": 0.0037
+   "input": "dufferin_gust10",
+   "share": 0.0036
   },
   {
    "input": "mean_temp",
-   "share": 0.0035
+   "share": 0.0036
+  },
+  {
+   "input": "lambton_ws100",
+   "share": 0.0034
   }
  ],
- "saved_utc": "2026-12-20T00:33Z"
+ "saved_utc": "2026-12-20T01:23Z"
 }
