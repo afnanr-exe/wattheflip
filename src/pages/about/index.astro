@@ -3,7 +3,11 @@ import Base from "../../layouts/Base.astro";
 // Afnan's details. Leave a value as "" to hide that line on the page.
 const me = {
   name: "Afnan Rahman",
-  bio: "", // Afnan's own 2 to 3 sentences go here.
+  // Afnan's own words. One string per paragraph.
+  bio: [
+    "I'm Afnan, and I like energy. If I were a fictional character, I'd be the Lorax. I want people to enjoy energy and sustainability the way I do, so here's my attempt at making it all the more accessible, and perhaps fun to learn from.",
+    "I'm an Electrical Engineering graduate from Toronto Metropolitan University. I'm interested in energy and nuclear, embedded systems and IoT, and data.",
+  ],
   github: "https://github.com/afnanr-exe",
   linkedin: "",
   email: "",
@@ -18,8 +22,8 @@ const repo = "https://github.com/afnanr-exe/wattheflip";
 
     <section>
       <h2>Who built it</h2>
-      {me.bio
-        ? <p>{me.bio}</p>
+      {me.bio.length
+        ? me.bio.map((t) => <p>{t}</p>)
         : <p>WATTheFlip is built by {me.name}, an Electrical Engineering graduate from Toronto Metropolitan University, as a free public resource and a portfolio project.</p>}
       <ul class="links">
         {me.linkedin && <li><a href={me.linkedin}>LinkedIn</a></li>}
