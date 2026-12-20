@@ -92,7 +92,7 @@ def train(kind: str) -> dict:
     print(f"[{kind}] 12 month walk-forward: {wf_summ}")
     save_backtest_series(kind, wf, y, act, winner, wf_summ)
     try:
-        honest_test(kind, X, y, act, curve, winner, wf_start, end, wf_days)
+        honest_test(kind, w, X, y, act, curve, winner, wf_start, end, wf_days)
     except Exception as e:        # the honest test needs the Previous Runs API; keep going without it
         print(f"[{kind}] honest test skipped: {e}")
     for n in models.MODEL_NAMES:
@@ -142,15 +142,26 @@ def _ieso_by_issue(kind: str, cap: pd.Series) -> pd.Series:
     return s / c
 
 
-def honest_test(kind, X0, y, act, curve, winner, start: date, end: date, days):
+def _older_weather(kind, w, start, end, day):
+    if kind == "wind":       # swap in only the older hub-height speeds; keep the rest
+        prev = weather.previous(kind, start, end, day, list(config.WIND_PREV_VARS))
+        w2 = w.copy()
+        cols = [c for c in prev.columns if c in w2.columns]
+        p = prev[cols].reindex(w2.index)
+        w2[cols] = p.where(p.notna(), np.nan)
+        return w2
+    return weather.previous(kind, start, end, day)
+
+
+def honest_test(kind, w, X0, y, act, curve, winner, start: date, end: date, days):
     """The fair version of the year test. Live, a 06:00 forecast uses that night's weather
     run, so forecast hours 1-12 use weather about 12-23 h old, hours 13-36 about a day older,
     and hours 37-48 two days older. Here each forecast hour gets weather that was exactly
     that old (Open-Meteo Previous Runs), from models trained only on earlier months.
     This is like-for-like with the IESO's 06:00 forecasts, so we compare head to head."""
     import json
-    X1 = features.BUILD[kind](weather.previous(kind, start, end, 1), curve)
-    X2 = features.BUILD[kind](weather.previous(kind, start, end, 2), curve)
+    X1 = features.BUILD[kind](_older_weather(kind, w, start, end, 1), curve)
+    X2 = features.BUILD[kind](_older_weather(kind, w, start, end, 2), curve)
     src = {0: {}, 1: {}, 2: {}}
     for a, b, fitted in blocks:
         for k, Xs in ((0, X0), (1, X1), (2, X2)):
@@ -285,15 +296,26 @@ def _ieso_by_issue(kind: str, cap: pd.Series) -> pd.Series:
     return s / c
 
 
-def honest_test(kind, X0, y, act, curve, winner, start: date, end: date, days):
+def _older_weather(kind, w, start, end, day):
+    if kind == "wind":       # swap in only the older hub-height speeds; keep the rest
+        prev = weather.previous(kind, start, end, day, list(config.WIND_PREV_VARS))
+        w2 = w.copy()
+        cols = [c for c in prev.columns if c in w2.columns]
+        p = prev[cols].reindex(w2.index)
+        w2[cols] = p.where(p.notna(), np.nan)
+        return w2
+    return weather.previous(kind, start, end, day)
+
+
+def honest_test(kind, w, X0, y, act, curve, winner, start: date, end: date, days):
     """The fair version of the year test. Live, a 06:00 forecast uses that night's weather
     run, so forecast hours 1-12 use weather about 12-23 h old, hours 13-36 about a day older,
     and hours 37-48 two days older. Here each forecast hour gets weather that was exactly
     that old (Open-Meteo Previous Runs), from models trained only on earlier months.
     This is like-for-like with the IESO's 06:00 forecasts, so we compare head to head."""
     import json
-    X1 = features.BUILD[kind](weather.previous(kind, start, end, 1), curve)
-    X2 = features.BUILD[kind](weather.previous(kind, start, end, 2), curve)
+    X1 = features.BUILD[kind](_older_weather(kind, w, start, end, 1), curve)
+    X2 = features.BUILD[kind](_older_weather(kind, w, start, end, 2), curve)
     src = {0: {}, 1: {}, 2: {}}
     for a, b, fitted in blocks:
         for k, Xs in ((0, X0), (1, X1), (2, X2)):
