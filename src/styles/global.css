@@ -4,6 +4,12 @@
    Inspired by Canadian energy colours, never copied from any company's branding.
    Fonts: Barlow (headings, numbers) + Atkinson Hyperlegible (body). Website only; the game keeps Space Mono.
    Text-sized colours are checked for WCAG AA (4.5:1) on their background. */
+/* Plain zero: Atkinson Hyperlegible draws 0 with a slash (Afnan didn't like it),
+   so digits 0-9 come from Barlow, which has a plain 0. Letters stay Atkinson. */
+@font-face { font-family: "Digits"; src: url("/fonts/barlow-latin-400-normal.woff2") format("woff2");
+             font-weight: 400; font-display: swap; unicode-range: U+0030-0039; }
+@font-face { font-family: "Digits"; src: url("/fonts/barlow-latin-700-normal.woff2") format("woff2");
+             font-weight: 700; font-display: swap; unicode-range: U+0030-0039; }
 :root {
   /* base */
   --base: #ffffff;      /* page: clear white (Afnan: no cream/yellowish) */
@@ -34,7 +40,7 @@
   /* forecaster chart lines: ours = the page's --e-ink (wind or solar), IESO = grey dashed */
   --c-ieso: #575a61; --c-actual: #171012; --c-base: #a3a6ad;
 
-  --font: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font: "Digits", "Atkinson Hyperlegible", system-ui, sans-serif;
   --head: "Barlow", "Atkinson Hyperlegible", system-ui, sans-serif;
   --r: 10px;
   color-scheme: light;

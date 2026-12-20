@@ -247,7 +247,7 @@ function renderChart() {
   const fmtX = d.monthly
     ? (t: number) => new Date(t * 1000).toLocaleString("en-CA", { timeZone: "UTC", year: "numeric" })
     : (t: number) => fmtDay(t * 1000);
-  const base = { stroke: css("--neutral"), grid: { stroke: css("--line"), width: 1 }, ticks: { show: false }, font: "12px 'Atkinson Hyperlegible', system-ui, sans-serif" };
+  const base = { stroke: css("--neutral"), grid: { stroke: css("--line"), width: 1 }, ticks: { show: false }, font: "12px Digits, 'Atkinson Hyperlegible', system-ui, sans-serif" };
   const step = reactor ? 200 : 1000;
   chart = new uPlot({
     width: w, height: small ? 240 : 320,
