@@ -1,0 +1,84 @@
+---
+import Base from "../../layouts/Base.astro";
+// Afnan's details. Leave a value as "" to hide that line on the page.
+const me = {
+  name: "Afnan Rahman",
+  bio: "", // Afnan's own 2 to 3 sentences go here.
+  github: "https://github.com/afnanr-exe",
+  linkedin: "",
+  email: "",
+  resume: "", // e.g. "/afnan-rahman-resume.pdf" once the PDF is in /public
+};
+const repo = "https://github.com/afnanr-exe/wattheflip";
+---
+<Base title="About" description="Who built WATTheFlip, what each part shows, where the data comes from, and the legal notes." current="about">
+  <div class="about">
+    <p class="kicker">About</p>
+    <h1>Who built this, and how</h1>
+
+    <section>
+      <h2>Who built it</h2>
+      {me.bio
+        ? <p>{me.bio}</p>
+        : <p>WATTheFlip is built by {me.name}, an Electrical Engineering graduate from Toronto Metropolitan University, as a free public resource and a portfolio project.</p>}
+      <ul class="links">
+        {me.linkedin && <li><a href={me.linkedin}>LinkedIn</a></li>}
+        <li><a href={me.github}>GitHub</a></li>
+        {me.resume && <li><a href={me.resume}>Resume (PDF)</a></li>}
+        {me.email && <li><a href={`mailto:${me.email}`}>{me.email}</a></li>}
+      </ul>
+    </section>
+
+    <section>
+      <h2>What this site is</h2>
+      <p>A plain-language look at how Ontario makes its electricity, using live public data. It explains how things work. It does not take a side on energy policy.</p>
+      <dl>
+        <dt><a href="/tracker/">Nuclear Tracker</a></dt>
+        <dd>Every hour, a script reads the IESO's public generator report and works out what each CANDU reactor is making, compared with its official rating.</dd>
+        <dt><a href="/forecast/?kind=wind">Wind and solar forecast</a></dt>
+        <dd>A machine learning model turns weather forecasts into a 2-day forecast of Ontario's grid-connected wind and solar output, then scores itself against the IESO's own forecast.</dd>
+        <dt><a href="/companies/">Industry in action</a></dt>
+        <dd>Companies doing concrete, checkable work, with one sourced example each. Not a ranking or an endorsement.</dd>
+      </dl>
+      <p>Built with Python, GitHub Actions (basically, free scheduled jobs that update the data every hour), Astro and TypeScript. All code is open on <a href={repo}>GitHub</a>.</p>
+    </section>
+
+    <section>
+      <h2>Data and credits</h2>
+      <ul>
+        <li>Grid data: <a href="https://www.ieso.ca/">IESO</a> public reports. Figures can be late, revised or wrong.</li>
+        <li>Weather data: <a href="https://open-meteo.com/">Open-Meteo.com</a>, licensed CC BY 4.0.</li>
+        <li>Reactor ratings: <a href="https://pris.iaea.org/PRIS/home.aspx">IAEA PRIS</a>, read via the World Nuclear Association database.</li>
+        <li>Fonts: Barlow and Atkinson Hyperlegible (SIL Open Font License).</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Legal notes</h2>
+      <ul>
+        <li>Unofficial educational project. Not affiliated with, or endorsed by, the IESO, Ontario Power Generation, Bruce Power or the CNSC.</li>
+        <li>For learning and general information only. Do not use it for safety, operating, trading or emergency decisions.</li>
+        <li>Reactor status is worked out from IESO numbers and public announcements, and may not match official notices.</li>
+        <li>Not yet reviewed by a nuclear industry expert. Pages say so until they are.</li>
+        <li>No accounts, no cookies, no tracking. A few choices (like dark mode) are saved in your own browser only.</li>
+        <li>Code: MIT licence.</li>
+      </ul>
+    </section>
+
+    <section id="contact">
+      <h2>Spot a mistake?</h2>
+      <p>Accuracy comes first here. If something is wrong or out of date, please <a href={`${repo}/issues`}>open an issue on GitHub</a>{me.email && <> or email <a href={`mailto:${me.email}`}>{me.email}</a></>}.</p>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .about { max-width: 44rem; }
+  .kicker { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--neutral); margin: 0; }
+  .about h1 { margin: 0.3rem 0 1.25rem; }
+  .about section { border-top: 1px solid var(--line); padding: 1rem 0 0.5rem; }
+  .about h2 { font-size: 1.2rem; margin: 0 0 0.5rem; }
+  .links { list-style: none; padding: 0; display: flex; gap: 1.2rem; flex-wrap: wrap; font-family: var(--head); font-weight: 600; }
+  .about dt { font-weight: 700; margin-top: 0.6rem; }
+  .about dd { margin: 0.1rem 0 0; }
+</style>

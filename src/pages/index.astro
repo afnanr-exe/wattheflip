@@ -17,23 +17,22 @@ const groups = [
       <h1>From the atom to the outlet.</h1>
       <p class="lede">A free place to see how Ontario makes its electricity, with live public data and plain words.</p>
     </div>
-    <div class="slot" role="img" aria-label="Placeholder for hero art">SLOT: hero_scene 640x360</div>
   </section>
 
   <div class="cards">
     <a class="card go" href="/tracker/" style="--c:var(--nuc)">
-      <div class="label">Nuclear · live now</div>
+      <div class="label">Nuclear · updated hourly</div>
       <div class="big">Ontario Nuclear Tracker</div>
       <div class="sub">Hourly output for every reactor at Bruce, Darlington and Pickering.</div>
     </a>
     <a class="card go" href="/forecast/?kind=wind" style="--c:var(--wind)">
-      <div class="label">Wind · live now</div>
-      <div class="big">48 h wind forecast</div>
+      <div class="label">Wind · next 2 days</div>
+      <div class="big">Wind forecast</div>
       <div class="sub">Our model vs IESO's forecast vs what really happened. Make your call.</div>
     </a>
     <a class="card go" href="/forecast/?kind=solar" style="--c:var(--sol)">
-      <div class="label">Solar · live now</div>
-      <div class="big">48 h solar forecast</div>
+      <div class="label">Solar · next 2 days</div>
+      <div class="big">Solar forecast</div>
       <div class="sub">Same scoreboard, for sunshine.</div>
     </a>
   </div>
@@ -61,12 +60,11 @@ const groups = [
 </Base>
 
 <style>
-  .home-hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 1.5rem; align-items: center; margin: 0.5rem 0 2rem; }
+  .home-hero { margin: 0.5rem 0 1.75rem; max-width: 44rem; }
   .kicker { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--neutral); margin: 0; }
   .lede { font-size: 1.1rem; }
   .go { text-decoration: none; color: inherit; }
   .go:hover { border-color: var(--text); border-top-color: var(--c); }
-  @media (max-width: 44rem) { .home-hero { grid-template-columns: 1fr; } }
 
   /* "Industry in action" scoreboard panel */
   .who { display: block; margin-top: 2rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r);

@@ -15,7 +15,6 @@ const tabs = [
   { href: "/forecast/?kind=wind", label: "Wind", key: "wind", cls: "wind" },
   { href: "/forecast/?kind=solar", label: "Solar", key: "solar", cls: "sol" },
 ];
-const soon = ["Learn", "Careers", "Game", "About"];
 ---
 <!doctype html>
 <html lang="en-CA">
@@ -35,7 +34,6 @@ const soon = ["Learn", "Careers", "Game", "About"];
   <header class="top">
     <div class="bar1">
       <a class="wordmark" href="/" aria-label="WATTheFlip home">
-        <span class="mark" aria-hidden="true" title="Placeholder: Afnan's icon goes here">ICON</span>
         <span class="word"><b>WATT</b><span>heFlip</span></span>
       </a>
       <button class="theme" id="theme" type="button" aria-pressed="false">Dark mode</button>
@@ -45,7 +43,7 @@ const soon = ["Learn", "Careers", "Game", "About"];
         ? <a class={`tab ${t.cls}`} href={t.href} aria-current={current === t.key ? "page" : undefined}><i class="chip"></i>{t.label}</a>
         : <span class={`tab ${t.cls} soon`} title="Coming soon"><i class="chip"></i>{t.label}</span>)}
       <a class="tab" href="/companies/" aria-current={current === "companies" ? "page" : undefined}>Companies</a>
-      {soon.map((s) => <span class="tab soon" title="Coming soon">{s}</span>)}
+      <a class="tab" href="/about/" aria-current={current === "about" ? "page" : undefined}>About</a>
     </nav>
   </header>
   <div class="live" aria-label="Live numbers">
