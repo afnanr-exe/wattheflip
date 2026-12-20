@@ -25,16 +25,16 @@ const groups = [
       <div class="big">Ontario Nuclear Tracker</div>
       <div class="sub">Hourly output for every reactor at Bruce, Darlington and Pickering.</div>
     </a>
-    <div class="card" style="--c:var(--wind)">
-      <div class="label">Wind · coming soon</div>
+    <a class="card go" href="/forecast/?kind=wind" style="--c:var(--wind)">
+      <div class="label">Wind · live now</div>
       <div class="big">48 h wind forecast</div>
-      <div class="sub">Our model vs IESO's forecast vs what really happened.</div>
-    </div>
-    <div class="card" style="--c:var(--sol)">
-      <div class="label">Solar · coming soon</div>
+      <div class="sub">Our model vs IESO's forecast vs what really happened. Make your call.</div>
+    </a>
+    <a class="card go" href="/forecast/?kind=solar" style="--c:var(--sol)">
+      <div class="label">Solar · live now</div>
       <div class="big">48 h solar forecast</div>
       <div class="sub">Same scoreboard, for sunshine.</div>
-    </div>
+    </a>
   </div>
 
   <a class="who" href="/companies/" aria-label={`Who's building it: see all ${data.companies.length} companies`}>

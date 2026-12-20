@@ -3,8 +3,14 @@ name: Update data and deploy site
 on:
   schedule:
     # Every hour at :20. IESO's daily output file refreshes a little after each hour.
+    # The first run after 06:00 EST (11:20 UTC) also makes the new 48 h forecast.
     - cron: "20 * * * *"
   workflow_dispatch:
+    inputs:
+      retrain:
+        description: "Retrain both forecast models"
+        type: boolean
+        default: false
   push:
     branches: ["main", "claude/**"]
 
@@ -22,7 +28,7 @@ jobs:
     # Data refresh on the schedule, on "Run workflow", and on test branches.
     if: github.event_name != 'push' || github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 90     # a full forecaster retrain can take a while
     env:
       PYTHONUNBUFFERED: "1"
     steps:
@@ -30,7 +36,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install "requests>=2.32"
+          cache: pip
+      - run: pip install -r requirements.txt
       # Tracker: old IESO month files never change, so one cache per month is enough.
       - id: month
         run: echo "m=$(date -u +%Y%m)" >> "$GITHUB_OUTPUT"
@@ -47,11 +54,37 @@ jobs:
         with:
           path: .cache/tracker
           key: tracker-raw-${{ steps.month.outputs.m }}
+      # Forecaster: raw IESO month files and past weather, so reruns cost no API calls.
+      - uses: actions/cache/restore@v4
+        with:
+          path: .cache/forecaster
+          key: forecaster-raw-${{ github.run_id }}
+          restore-keys: forecaster-raw-
+      - name: Run forecaster
+        # If the weather service is down, still save the tracker data below.
+        continue-on-error: true
+        run: |
+          if [ "${{ inputs.retrain }}" = "true" ]; then
+            python -m forecaster.run_daily --train
+          else
+            python -m forecaster.run_daily
+          fi
+      # Save new weather downloads even if the run stops early. Skip when nothing new
+      # was downloaded (most hourly runs), so caches don't pile up.
+      - id: newfiles
+        if: always()
+        run: echo "n=$(find .cache/forecaster -name 'wx_*' -newer requirements.txt -type f 2>/dev/null | wc -l)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/save@v4
+        if: always() && steps.newfiles.outputs.n != '0'
+        with:
+          path: .cache/forecaster
+          key: forecaster-raw-${{ github.run_id }}
       - name: Save results
+        if: always()
         run: |
           git config user.name "wattheflip-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/tracker
+          git add data/tracker data/forecaster
           if git diff --cached --quiet; then
             echo "Nothing new"
           else

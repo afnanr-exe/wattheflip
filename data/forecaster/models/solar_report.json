@@ -1,0 +1,592 @@
+{
+ "kind": "solar",
+ "power_curve": null,
+ "inputs_dropped": [],
+ "regression_weights": {
+  "haldimand_ghi": 0.233,
+  "haldimand_dir": 0.02793,
+  "kingston_ghi": 0.25752,
+  "kingston_dir": 0.07055,
+  "windsor_ghi": 0.14621,
+  "windsor_dir": -0.02493,
+  "grey_ghi": 0.05785,
+  "grey_dir": 0.05341,
+  "mean_ghi": 0.20117,
+  "sun_up": 0.05078
+ },
+ "weather_model": "gem_seamless",
+ "train": [
+  "2023-12-19",
+  "2026-06-19"
+ ],
+ "test": [
+  "2026-06-20",
+  "2026-12-18"
+ ],
+ "hours_train": 21936,
+ "hours_test": 4387,
+ "winner": "lightgbm",
+ "backtest": {
+  "regression": {
+   "mae": 4.148,
+   "rmse": 8.095,
+   "skill_vs_persistence": 0.37
+  },
+  "lightgbm": {
+   "mae": 2.636,
+   "rmse": 5.368,
+   "skill_vs_persistence": 0.599
+  },
+  "persistence": {
+   "mae": 6.579,
+   "rmse": 13.623
+  }
+ },
+ "backtest_by_lead": [
+  {
+   "lead": 1,
+   "n": 180,
+   "persistence_mae": 1.405,
+   "persistence_rmse": 2.34,
+   "regression_mae": 3.903,
+   "regression_rmse": 5.908,
+   "lightgbm_mae": 0.944,
+   "lightgbm_rmse": 1.468
+  },
+  {
+   "lead": 2,
+   "n": 180,
+   "persistence_mae": 5.778,
+   "persistence_rmse": 8.542,
+   "regression_mae": 4.686,
+   "regression_rmse": 6.113,
+   "lightgbm_mae": 2.434,
+   "lightgbm_rmse": 3.265
+  },
+  {
+   "lead": 3,
+   "n": 180,
+   "persistence_mae": 12.051,
+   "persistence_rmse": 16.271,
+   "regression_mae": 6.601,
+   "regression_rmse": 9.014,
+   "lightgbm_mae": 4.77,
+   "lightgbm_rmse": 6.12
+  },
+  {
+   "lead": 4,
+   "n": 180,
+   "persistence_mae": 16.492,
+   "persistence_rmse": 21.354,
+   "regression_mae": 9.821,
+   "regression_rmse": 13.184,
+   "lightgbm_mae": 6.798,
+   "lightgbm_rmse": 8.567
+  },
+  {
+   "lead": 5,
+   "n": 180,
+   "persistence_mae": 18.134,
+   "persistence_rmse": 23.717,
+   "regression_mae": 10.833,
+   "regression_rmse": 14.493,
+   "lightgbm_mae": 7.725,
+   "lightgbm_rmse": 10.088
+  },
+  {
+   "lead": 6,
+   "n": 180,
+   "persistence_mae": 18.056,
+   "persistence_rmse": 23.988,
+   "regression_mae": 11.574,
+   "regression_rmse": 15.068,
+   "lightgbm_mae": 8.078,
+   "lightgbm_rmse": 10.535
+  },
+  {
+   "lead": 7,
+   "n": 180,
+   "persistence_mae": 18.508,
+   "persistence_rmse": 24.061,
+   "regression_mae": 11.988,
+   "regression_rmse": 15.27,
+   "lightgbm_mae": 7.863,
+   "lightgbm_rmse": 10.228
+  },
+  {
+   "lead": 8,
+   "n": 180,
+   "persistence_mae": 18.471,
+   "persistence_rmse": 24.767,
+   "regression_mae": 11.044,
+   "regression_rmse": 14.838,
+   "lightgbm_mae": 7.55,
+   "lightgbm_rmse": 10.155
+  },
+  {
+   "lead": 9,
+   "n": 180,
+   "persistence_mae": 16.558,
+   "persistence_rmse": 21.683,
+   "regression_mae": 10.147,
+   "regression_rmse": 13.302,
+   "lightgbm_mae": 6.426,
+   "lightgbm_rmse": 8.581
+  },
+  {
+   "lead": 10,
+   "n": 180,
+   "persistence_mae": 13.292,
+   "persistence_rmse": 17.159,
+   "regression_mae": 6.938,
+   "regression_rmse": 9.389,
+   "lightgbm_mae": 5.191,
+   "lightgbm_rmse": 7.042
+  },
+  {
+   "lead": 11,
+   "n": 180,
+   "persistence_mae": 6.957,
+   "persistence_rmse": 9.772,
+   "regression_mae": 4.178,
+   "regression_rmse": 6.0,
+   "lightgbm_mae": 2.925,
+   "lightgbm_rmse": 4.353
+  },
+  {
+   "lead": 12,
+   "n": 180,
+   "persistence_mae": 2.533,
+   "persistence_rmse": 4.319,
+   "regression_mae": 3.419,
+   "regression_rmse": 5.531,
+   "lightgbm_mae": 1.364,
+   "lightgbm_rmse": 2.326
+  },
+  {
+   "lead": 13,
+   "n": 180,
+   "persistence_mae": 0.568,
+   "persistence_rmse": 1.079,
+   "regression_mae": 2.554,
+   "regression_rmse": 4.369,
+   "lightgbm_mae": 0.601,
+   "lightgbm_rmse": 1.103
+  },
+  {
+   "lead": 14,
+   "n": 180,
+   "persistence_mae": 0.18,
+   "persistence_rmse": 0.444,
+   "regression_mae": 0.566,
+   "regression_rmse": 1.114,
+   "lightgbm_mae": 0.176,
+   "lightgbm_rmse": 0.384
+  },
+  {
+   "lead": 15,
+   "n": 180,
+   "persistence_mae": 0.061,
+   "persistence_rmse": 0.345,
+   "regression_mae": 0.03,
+   "regression_rmse": 0.244,
+   "lightgbm_mae": 0.03,
+   "lightgbm_rmse": 0.244
+  },
+  {
+   "lead": 16,
+   "n": 180,
+   "persistence_mae": 0.053,
+   "persistence_rmse": 0.343,
+   "regression_mae": 0.027,
+   "regression_rmse": 0.242,
+   "lightgbm_mae": 0.027,
+   "lightgbm_rmse": 0.242
+  },
+  {
+   "lead": 17,
+   "n": 180,
+   "persistence_mae": 0.053,
+   "persistence_rmse": 0.343,
+   "regression_mae": 0.027,
+   "regression_rmse": 0.242,
+   "lightgbm_mae": 0.027,
+   "lightgbm_rmse": 0.242
+  },
+  {
+   "lead": 18,
+   "n": 180,
+   "persistence_mae": 0.053,
+   "persistence_rmse": 0.343,
+   "regression_mae": 0.027,
+   "regression_rmse": 0.242,
+   "lightgbm_mae": 0.027,
+   "lightgbm_rmse": 0.242
+  },
+  {
+   "lead": 19,
+   "n": 180,
+   "persistence_mae": 0.053,
+   "persistence_rmse": 0.343,
+   "regression_mae": 0.027,
+   "regression_rmse": 0.242,
+   "lightgbm_mae": 0.027,
+   "lightgbm_rmse": 0.242
+  },
+  {
+   "lead": 20,
+   "n": 180,
+   "persistence_mae": 0.053,
+   "persistence_rmse": 0.343,
+   "regression_mae": 0.027,
+   "regression_rmse": 0.242,
+   "lightgbm_mae": 0.027,
+   "lightgbm_rmse": 0.242
+  },
+  {
+   "lead": 21,
+   "n": 180,
+   "persistence_mae": 0.053,
+   "persistence_rmse": 0.343,
+   "regression_mae": 0.027,
+   "regression_rmse": 0.242,
+   "lightgbm_mae": 0.027,
+   "lightgbm_rmse": 0.242
+  },
+  {
+   "lead": 22,
+   "n": 180,
+   "persistence_mae": 0.033,
+   "persistence_rmse": 0.267,
+   "regression_mae": 0.016,
+   "regression_rmse": 0.189,
+   "lightgbm_mae": 0.016,
+   "lightgbm_rmse": 0.189
+  },
+  {
+   "lead": 23,
+   "n": 180,
+   "persistence_mae": 0.018,
+   "persistence_rmse": 0.146,
+   "regression_mae": 0.009,
+   "regression_rmse": 0.104,
+   "lightgbm_mae": 0.009,
+   "lightgbm_rmse": 0.104
+  },
+  {
+   "lead": 24,
+   "n": 180,
+   "persistence_mae": 0.175,
+   "persistence_rmse": 0.42,
+   "regression_mae": 1.375,
+   "regression_rmse": 2.581,
+   "lightgbm_mae": 0.383,
+   "lightgbm_rmse": 0.73
+  },
+  {
+   "lead": 25,
+   "n": 180,
+   "persistence_mae": 1.547,
+   "persistence_rmse": 2.475,
+   "regression_mae": 3.837,
+   "regression_rmse": 5.842,
+   "lightgbm_mae": 0.936,
+   "lightgbm_rmse": 1.464
+  },
+  {
+   "lead": 26,
+   "n": 180,
+   "persistence_mae": 6.645,
+   "persistence_rmse": 9.576,
+   "regression_mae": 4.631,
+   "regression_rmse": 6.069,
+   "lightgbm_mae": 2.425,
+   "lightgbm_rmse": 3.263
+  },
+  {
+   "lead": 27,
+   "n": 180,
+   "persistence_mae": 13.475,
+   "persistence_rmse": 18.03,
+   "regression_mae": 6.538,
+   "regression_rmse": 8.951,
+   "lightgbm_mae": 4.72,
+   "lightgbm_rmse": 6.076
+  },
+  {
+   "lead": 28,
+   "n": 180,
+   "persistence_mae": 18.483,
+   "persistence_rmse": 24.064,
+   "regression_mae": 9.698,
+   "regression_rmse": 13.052,
+   "lightgbm_mae": 6.715,
+   "lightgbm_rmse": 8.479
+  },
+  {
+   "lead": 29,
+   "n": 180,
+   "persistence_mae": 19.614,
+   "persistence_rmse": 26.268,
+   "regression_mae": 10.787,
+   "regression_rmse": 14.478,
+   "lightgbm_mae": 7.715,
+   "lightgbm_rmse": 10.086
+  },
+  {
+   "lead": 30,
+   "n": 180,
+   "persistence_mae": 19.765,
+   "persistence_rmse": 26.233,
+   "regression_mae": 11.511,
+   "regression_rmse": 15.039,
+   "lightgbm_mae": 7.992,
+   "lightgbm_rmse": 10.47
+  },
+  {
+   "lead": 31,
+   "n": 180,
+   "persistence_mae": 19.669,
+   "persistence_rmse": 26.269,
+   "regression_mae": 11.956,
+   "regression_rmse": 15.256,
+   "lightgbm_mae": 7.825,
+   "lightgbm_rmse": 10.193
+  },
+  {
+   "lead": 32,
+   "n": 180,
+   "persistence_mae": 20.293,
+   "persistence_rmse": 26.791,
+   "regression_mae": 11.006,
+   "regression_rmse": 14.826,
+   "lightgbm_mae": 7.538,
+   "lightgbm_rmse": 10.152
+  },
+  {
+   "lead": 33,
+   "n": 180,
+   "persistence_mae": 18.838,
+   "persistence_rmse": 24.106,
+   "regression_mae": 10.144,
+   "regression_rmse": 13.302,
+   "lightgbm_mae": 6.433,
+   "lightgbm_rmse": 8.582
+  },
+  {
+   "lead": 34,
+   "n": 180,
+   "persistence_mae": 14.996,
+   "persistence_rmse": 19.058,
+   "regression_mae": 6.895,
+   "regression_rmse": 9.372,
+   "lightgbm_mae": 5.177,
+   "lightgbm_rmse": 7.038
+  },
+  {
+   "lead": 35,
+   "n": 180,
+   "persistence_mae": 8.385,
+   "persistence_rmse": 11.818,
+   "regression_mae": 4.178,
+   "regression_rmse": 6.0,
+   "lightgbm_mae": 2.93,
+   "lightgbm_rmse": 4.354
+  },
+  {
+   "lead": 36,
+   "n": 180,
+   "persistence_mae": 3.026,
+   "persistence_rmse": 4.753,
+   "regression_mae": 3.4,
+   "regression_rmse": 5.525,
+   "lightgbm_mae": 1.313,
+   "lightgbm_rmse": 2.223
+  },
+  {
+   "lead": 37,
+   "n": 180,
+   "persistence_mae": 0.636,
+   "persistence_rmse": 1.164,
+   "regression_mae": 2.543,
+   "regression_rmse": 4.366,
+   "lightgbm_mae": 0.582,
+   "lightgbm_rmse": 1.071
+  },
+  {
+   "lead": 38,
+   "n": 180,
+   "persistence_mae": 0.185,
+   "persistence_rmse": 0.451,
+   "regression_mae": 0.562,
+   "regression_rmse": 1.113,
+   "lightgbm_mae": 0.172,
+   "lightgbm_rmse": 0.381
+  },
+  {
+   "lead": 39,
+   "n": 180,
+   "persistence_mae": 0.061,
+   "persistence_rmse": 0.345,
+   "regression_mae": 0.03,
+   "regression_rmse": 0.244,
+   "lightgbm_mae": 0.03,
+   "lightgbm_rmse": 0.244
+  },
+  {
+   "lead": 40,
+   "n": 180,
+   "persistence_mae": 0.053,
+   "persistence_rmse": 0.343,
+   "regression_mae": 0.027,
+   "regression_rmse": 0.242,
+   "lightgbm_mae": 0.027,
+   "lightgbm_rmse": 0.242
+  },
+  {
+   "lead": 41,
+   "n": 180,
+   "persistence_mae": 0.053,
+   "persistence_rmse": 0.343,
+   "regression_mae": 0.027,
+   "regression_rmse": 0.242,
+   "lightgbm_mae": 0.027,
+   "lightgbm_rmse": 0.242
+  },
+  {
+   "lead": 42,
+   "n": 180,
+   "persistence_mae": 0.053,
+   "persistence_rmse": 0.343,
+   "regression_mae": 0.027,
+   "regression_rmse": 0.242,
+   "lightgbm_mae": 0.027,
+   "lightgbm_rmse": 0.242
+  },
+  {
+   "lead": 43,
+   "n": 180,
+   "persistence_mae": 0.053,
+   "persistence_rmse": 0.343,
+   "regression_mae": 0.027,
+   "regression_rmse": 0.242,
+   "lightgbm_mae": 0.027,
+   "lightgbm_rmse": 0.242
+  },
+  {
+   "lead": 44,
+   "n": 180,
+   "persistence_mae": 0.053,
+   "persistence_rmse": 0.343,
+   "regression_mae": 0.027,
+   "regression_rmse": 0.242,
+   "lightgbm_mae": 0.027,
+   "lightgbm_rmse": 0.242
+  },
+  {
+   "lead": 45,
+   "n": 180,
+   "persistence_mae": 0.053,
+   "persistence_rmse": 0.343,
+   "regression_mae": 0.027,
+   "regression_rmse": 0.242,
+   "lightgbm_mae": 0.027,
+   "lightgbm_rmse": 0.242
+  },
+  {
+   "lead": 46,
+   "n": 180,
+   "persistence_mae": 0.033,
+   "persistence_rmse": 0.267,
+   "regression_mae": 0.016,
+   "regression_rmse": 0.189,
+   "lightgbm_mae": 0.016,
+   "lightgbm_rmse": 0.189
+  },
+  {
+   "lead": 47,
+   "n": 180,
+   "persistence_mae": 0.018,
+   "persistence_rmse": 0.146,
+   "regression_mae": 0.009,
+   "regression_rmse": 0.104,
+   "lightgbm_mae": 0.009,
+   "lightgbm_rmse": 0.104
+  },
+  {
+   "lead": 48,
+   "n": 180,
+   "persistence_mae": 0.196,
+   "persistence_rmse": 0.474,
+   "regression_mae": 1.335,
+   "regression_rmse": 2.524,
+   "lightgbm_mae": 0.376,
+   "lightgbm_rmse": 0.723
+  }
+ ],
+ "capacity_mw_latest": 438.0,
+ "note": "Backtest uses archived short-range weather forecasts for every hour, so later forecast hours look a bit better here than they will live. The live scoreboard shows the true error by forecast hour.",
+ "top_inputs_lightgbm": [
+  {
+   "input": "mean_ghi",
+   "share": 0.8016
+  },
+  {
+   "input": "haldimand_ghi",
+   "share": 0.0687
+  },
+  {
+   "input": "doy_cos",
+   "share": 0.0212
+  },
+  {
+   "input": "kingston_ghi",
+   "share": 0.0145
+  },
+  {
+   "input": "kingston_dif",
+   "share": 0.0143
+  },
+  {
+   "input": "kingston_dir",
+   "share": 0.0099
+  },
+  {
+   "input": "hour_cos",
+   "share": 0.0094
+  },
+  {
+   "input": "haldimand_dif",
+   "share": 0.008
+  },
+  {
+   "input": "kingston_cloud",
+   "share": 0.0079
+  },
+  {
+   "input": "doy_sin",
+   "share": 0.0069
+  },
+  {
+   "input": "haldimand_dir",
+   "share": 0.0046
+  },
+  {
+   "input": "windsor_temp",
+   "share": 0.0036
+  },
+  {
+   "input": "kingston_temp",
+   "share": 0.0031
+  },
+  {
+   "input": "grey_temp",
+   "share": 0.0029
+  },
+  {
+   "input": "haldimand_cloud",
+   "share": 0.0028
+  }
+ ],
+ "saved_utc": "2026-12-20T00:42Z"
+}

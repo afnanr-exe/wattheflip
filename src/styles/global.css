@@ -31,6 +31,9 @@
   --main: var(--e); --accent: var(--e-ink); --link: var(--e-ink); --ok: var(--text);
   --btn-text: #ffffff;
 
+  /* forecaster chart lines: ours = the page's --e-ink (wind or solar), IESO = grey dashed */
+  --c-ieso: #575a61; --c-actual: #171012; --c-base: #a3a6ad;
+
   --font: "Atkinson Hyperlegible", system-ui, sans-serif;
   --head: "Barlow", "Atkinson Hyperlegible", system-ui, sans-serif;
   --r: 10px;
@@ -56,6 +59,7 @@ html[data-theme="dark"] {
   --hyd: #6f7fd6;  --hyd-ink: #9aa6e8;  --hyd-tint: #23284a;
   --inf: #c98a60;  --inf-ink: #dca27c;  --inf-tint: #36261c;
   --btn-text: #171012;
+  --c-ieso: #a89f91; --c-actual: #ede6d6; --c-base: #6b6257;
   color-scheme: dark;
 }
 

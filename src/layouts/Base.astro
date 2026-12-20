@@ -12,8 +12,8 @@ const { title, description, current, energy } = Astro.props;
 // Energy tabs: each energy type has its own colour family (see global.css).
 const tabs = [
   { href: "/tracker/", label: "Nuclear", key: "tracker", cls: "nuc" },
-  { href: null, label: "Wind", key: "wind", cls: "wind" },
-  { href: null, label: "Solar", key: "solar", cls: "sol" },
+  { href: "/forecast/?kind=wind", label: "Wind", key: "wind", cls: "wind" },
+  { href: "/forecast/?kind=solar", label: "Solar", key: "solar", cls: "sol" },
 ];
 const soon = ["Learn", "Careers", "Game", "About"];
 ---
@@ -51,8 +51,8 @@ const soon = ["Learn", "Careers", "Game", "About"];
   <div class="live" aria-label="Live numbers">
     <div>
       <span class="item" style="--c:var(--nuc)"><i></i>Nuclear <b id="live-nuc">…</b></span>
-      <span class="item soon" style="--c:var(--wind)"><i></i>Wind <b>soon</b></span>
-      <span class="item soon" style="--c:var(--sol)"><i></i>Solar <b>soon</b></span>
+      <span class="item" style="--c:var(--wind)"><i></i>Wind <b id="live-wind">…</b></span>
+      <span class="item" style="--c:var(--sol)"><i></i>Solar <b id="live-sol">…</b></span>
       <span class="pulse" id="live-when"></span>
     </div>
   </div>
@@ -61,7 +61,7 @@ const soon = ["Learn", "Careers", "Game", "About"];
     <div>
       <p>Unofficial educational project by Afnan Rahman. Not affiliated with, or endorsed by, the IESO, Ontario Power Generation, Bruce Power or the CNSC.</p>
       <p>Educational only. Not a safety, operating or trading tool. Not yet expert reviewed.</p>
-      <p>Grid data: <a href="https://www.ieso.ca/">IESO</a> public reports. Code: MIT.</p>
+      <p>Grid data: <a href="https://www.ieso.ca/">IESO</a> public reports. Weather: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Code: MIT.</p>
     </div>
   </footer>
   <script is:inline>
@@ -72,6 +72,15 @@ const soon = ["Learn", "Careers", "Game", "About"];
       var tot = d.grid_total_mw || [], last = tot[tot.length - 1];
       document.getElementById("live-nuc").textContent = Math.round(now).toLocaleString("en-CA") + " MW" + (last ? " · " + Math.round(now / last * 100) + "% of Ontario" : "");
       document.getElementById("live-when").textContent = "IESO, " + new Date(d.last_hour_end_utc).toLocaleString("en-CA", { timeZone: "America/Toronto", hour: "numeric", minute: "2-digit" }) + " Toronto";
+    }).catch(function () {});
+    // Wind and solar: newest real hour from the forecaster's JSON (grid-connected farms).
+    fetch("/data/forecaster/latest.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d) return;
+      [["wind", "live-wind"], ["solar", "live-sol"]].forEach(function (p) {
+        var k = d.kinds[p[0]], v = null;
+        for (var i = k.actual_mw.length - 1; i >= 0; i--) { if (k.actual_mw[i] != null) { v = k.actual_mw[i]; break; } }
+        if (v != null) document.getElementById(p[1]).textContent = Math.round(v).toLocaleString("en-CA") + " MW";
+      });
     }).catch(function () {});
     (function () {
       var b = document.getElementById("theme"), root = document.documentElement;
