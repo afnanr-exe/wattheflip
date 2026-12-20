@@ -24,7 +24,7 @@
   "2026-12-18"
  ],
  "hours_train": 21936,
- "hours_test": 4387,
+ "hours_test": 4388,
  "winner": "lightgbm",
  "backtest": {
   "regression": {
@@ -608,5 +608,5 @@
    "share": 0.0028
   }
  ],
- "saved_utc": "2026-12-20T01:18Z"
+ "saved_utc": "2026-12-20T02:28Z"
 }

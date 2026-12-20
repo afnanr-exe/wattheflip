@@ -28,14 +28,14 @@ import Base from "../../layouts/Base.astro";
   </details>
 
   <h2 id="acc-title">How accurate is it?</h2>
-  <p class="muted">Us vs the IESO is scored live only (see "Call it" and the full scoreboard), because the IESO deletes its old forecasts after about 30 days and our year test is not like-for-like with them.</p>
+  <p class="muted" id="acc-explain"></p>
   <p class="muted">"Miss" = the average gap between a guess and Actual, as a percent of the farms' full capacity. Lower is better.</p>
   <div class="cards" id="acc" aria-live="polite"></div>
   <p class="muted" id="acc-note"></p>
 
   <p class="muted"><span class="sw base"></span> <strong>Lazy guess</strong> = "same as this hour yesterday". Any real forecast should beat it.</p>
   <h3 id="daily-title">Daily miss over the past year</h3>
-  <p class="muted">Each point is one day's average miss (7 day average, to smooth the noise), for our forecast and for the lazy guess.</p>
+  <p class="muted">Each point is one day's average miss (7 day average, to smooth the noise). The IESO line covers only the last month, because the IESO deletes older forecasts.</p>
   <div class="chart-box"><div id="daily-chart" style="width:100%"></div></div>
 
   <h3 id="bt-title">Our forecast vs Actual, hour by hour</h3>
@@ -85,7 +85,7 @@ import Base from "../../layouts/Base.astro";
   <ul>
     <li><strong>Grid-connected farms only.</strong> Rooftop and other small "embedded" solar on local wires is not included.</li>
     <li><strong>Curtailment.</strong> Sometimes the IESO tells wind farms to turn down when there is too much power. Actual then drops below what the wind allowed. We do not model this yet, so those hours count as misses.</li>
-    <li><strong>Year test caveat.</strong> The full-year test feeds the model archived short-range weather forecasts. Live, hours 25 to 48 use older weather forecasts, so expect live misses to be a bit bigger. The live scoreboard is the final word.</li>
+    <li><strong>Fair test details.</strong> Forecast hours 1 to 12 use that night's weather run, hours 13 to 36 a run about a day older, and hours 37 to 48 two days older, just like live. For wind, only the turbine-height wind speeds use the older runs (they drive most of the error); other inputs use the newest run. The live scoreboard is the final word.</li>
     <li><strong>Fair match with the IESO.</strong> Each match compares our forecast with the IESO forecast issued just before ours, over the same hours. The IESO has far more information (for example plant-level data), so beating it is hard.</li>
     <li><strong>Times</strong> are shown in Toronto local time. IESO reports in Eastern Standard Time all year.</li>
     <li><strong>Weather regions</strong> are approximate region centres, not exact farm sites.</li>
