@@ -1,0 +1,104 @@
+---
+import Base from "../../layouts/Base.astro";
+import data from "../../data/companies.json";
+
+const types = [
+  { key: "nuclear", label: "Nuclear", c: "var(--nuc)", ink: "var(--nuc-ink)", tint: "var(--nuc-tint)" },
+  { key: "wind", label: "Wind", c: "var(--wind)", ink: "var(--wind-ink)", tint: "var(--wind-tint)" },
+  { key: "solar", label: "Solar", c: "var(--sol)", ink: "var(--sol-ink)", tint: "var(--sol-tint)" },
+];
+const byKey = Object.fromEntries(types.map((t) => [t.key, t]));
+const checked = new Date(data.checked + "T12:00:00").toLocaleDateString("en-CA", { year: "numeric", month: "long", day: "numeric" });
+---
+<Base title="Who's building it" description="Companies doing nuclear, wind and solar work in Canada, with one recent, sourced example each." current="companies">
+  <p class="kicker">Companies</p>
+  <h1>Who's building it</h1>
+  <p class="lede">Some of the companies doing nuclear, wind and solar work in Canada, each with one recent example and a source.</p>
+  <p class="note">This is not a ranking or an endorsement, and it is not a complete list. Facts were checked on {checked}. Spot something out of date? Tell us.</p>
+
+  <div class="tabs" role="group" aria-label="Filter by energy type">
+    <button class="btn" type="button" data-f="all" aria-pressed="true">All <span class="n">{data.companies.length}</span></button>
+    {types.map((t) => (
+      <button class="btn ft" type="button" data-f={t.key} aria-pressed="false" style={`--c:${t.c};--ink:${t.ink};--tint:${t.tint}`}>
+        <i class="chip"></i>{t.label} <span class="n">{data.companies.filter((x) => x.type === t.key).length}</span>
+      </button>
+    ))}
+  </div>
+
+  {types.map((t) => (
+    <section class="grp" data-type={t.key} style={`--c:${t.c};--ink:${t.ink};--tint:${t.tint}`}>
+      <h2><i class="chip"></i>{t.label}</h2>
+      <div class="co-list">
+        {data.companies.filter((x) => x.type === t.key).map((x) => (
+          <article class="co">
+            <header>
+              <h3>{x.name}</h3>
+              <span class="tag">{byKey[x.type].label}</span>
+            </header>
+            <p class="where">{x.where}</p>
+            <p>{x.text}</p>
+            <p class="src">
+              Source{x.sources.length > 1 ? "s" : ""}:{" "}
+              {x.sources.map((s, i) => (
+                <>{i > 0 && " · "}<a href={s.url} rel="noopener" target="_blank">{s.label}</a> ({s.date})</>
+              ))}
+            </p>
+            {x.url
+              ? <a class="visit" href={x.url} rel="noopener" target="_blank">Visit {x.name.replace(/ \(.*\)$/, "")} &rsaquo;</a>
+              : <span class="visit none">Official site not confirmed yet</span>}
+          </article>
+        ))}
+      </div>
+    </section>
+  ))}
+
+  <details>
+    <summary>How this list is made</summary>
+    <ul>
+      <li>Scope: companies with real nuclear, wind or solar work in Canada. Global companies count if the example is a Canadian project. Hydro comes later.</li>
+      <li>Each entry is one concrete, recent action, in plain words, with a source and its date. Company releases, regulators and trade press are used.</li>
+      <li>Order is alphabetical inside each energy type. No company paid or asked to be listed.</li>
+      <li>Names are written as text only. Company logos are trademarks of their owners and are not used here.</li>
+      <li>Entries are rechecked at least once a year.</li>
+    </ul>
+  </details>
+</Base>
+
+<script is:inline>
+  // Filter buttons: show one energy type or all. Works without JS too (all shown).
+  (function () {
+    var btns = document.querySelectorAll(".tabs [data-f]");
+    var grps = document.querySelectorAll(".grp");
+    btns.forEach(function (b) {
+      b.addEventListener("click", function () {
+        var f = b.getAttribute("data-f");
+        btns.forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); });
+        grps.forEach(function (g) { g.hidden = !(f === "all" || g.getAttribute("data-type") === f); });
+      });
+    });
+  })();
+</script>
+
+<style>
+  .kicker { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--neutral); margin: 0; }
+  .lede { font-size: 1.1rem; }
+  .chip { display: inline-block; width: 0.65rem; height: 0.65rem; border-radius: 2px; background: var(--c); margin-right: 0.45rem; vertical-align: 0.05em; }
+  .btn .n { color: var(--neutral); font-size: 0.8rem; margin-left: 0.2rem; }
+  /* Pressed filter: tint background, ink text, colour border. Readable in light and dark. */
+  .btn.ft[aria-pressed="true"] { background: var(--tint); border-color: var(--c); color: var(--ink); font-weight: 700; box-shadow: inset 0 -3px 0 var(--c); }
+  .btn.ft[aria-pressed="true"] .n { color: inherit; }
+  .grp h2 { display: flex; align-items: center; }
+  .co-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 0.9rem; }
+  .co { background: var(--panel); border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: var(--r);
+        padding: 0.9rem 1.1rem 1rem; display: flex; flex-direction: column; }
+  .co header { display: flex; justify-content: space-between; align-items: start; gap: 0.6rem; }
+  .co h3 { margin: 0; font-size: 1.15rem; line-height: 1.2; }
+  .co .tag { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink);
+             background: var(--tint); border-radius: 999px; padding: 0.1rem 0.5rem; white-space: nowrap; }
+  .co .where { margin: 0.15rem 0 0.4rem; font-size: 0.82rem; color: var(--neutral); }
+  .co p { margin: 0.3rem 0; }
+  .co .src { font-size: 0.8rem; color: var(--neutral); }
+  .co .visit { margin-top: auto; padding-top: 0.5rem; font-family: var(--head); font-weight: 600; font-size: 0.92rem; }
+  .co .visit.none { color: var(--neutral); font-weight: 400; }
+  details ul { margin: 0.5rem 0; padding-left: 1.2rem; }
+</style>

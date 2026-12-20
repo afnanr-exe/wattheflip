@@ -1,13 +1,19 @@
 ---
-import "@fontsource/space-mono/400.css";
-import "@fontsource/space-mono/700.css";
+import "@fontsource/barlow/400.css";
+import "@fontsource/barlow/600.css";
+import "@fontsource/barlow/700.css";
+import "@fontsource/barlow/800.css";
+import "@fontsource/atkinson-hyperlegible/400.css";
+import "@fontsource/atkinson-hyperlegible/700.css";
 import "../styles/global.css";
 
-interface Props { title: string; description: string; current?: string }
-const { title, description, current } = Astro.props;
-const nav = [
-  { href: "/tracker/", label: "Tracker", key: "tracker" },
-  { href: "/forecast/", label: "Forecast", key: "forecast" },
+interface Props { title: string; description: string; current?: string; energy?: "nuclear" | "wind" | "solar" | "hydro" }
+const { title, description, current, energy } = Astro.props;
+// Energy tabs: each energy type has its own colour family (see global.css).
+const tabs = [
+  { href: "/tracker/", label: "Nuclear", key: "tracker", cls: "nuc" },
+  { href: "/forecast/?kind=wind", label: "Wind", key: "wind", cls: "wind" },
+  { href: "/forecast/?kind=solar", label: "Solar", key: "solar", cls: "sol" },
 ];
 const soon = ["Learn", "Careers", "Game", "About"];
 ---
@@ -16,7 +22,7 @@ const soon = ["Learn", "Careers", "Game", "About"];
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>{title} | Watt the Flip</title>
+  <title>{title} | WATTheFlip</title>
   <meta name="description" content={description} />
   <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
   <script is:inline>
@@ -24,16 +30,32 @@ const soon = ["Learn", "Careers", "Game", "About"];
     try { if (localStorage.getItem("theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
   </script>
 </head>
-<body>
+<body data-energy={energy}>
   <a class="skip" href="#main">Skip to content</a>
   <header class="top">
-    <nav aria-label="Main">
-      <a class="brand" href="/">Watt the Flip</a>
-      {nav.map((n) => <a href={n.href} aria-current={current === n.key ? "page" : undefined}>{n.label}</a>)}
-      {soon.map((s) => <span class="soon" title="Coming soon">{s}</span>)}
+    <div class="bar1">
+      <a class="wordmark" href="/" aria-label="WATTheFlip home">
+        <span class="mark" aria-hidden="true" title="Placeholder: Afnan's icon goes here">ICON</span>
+        <span class="word"><b>WATT</b><span>heFlip</span></span>
+      </a>
       <button class="theme" id="theme" type="button" aria-pressed="false">Dark mode</button>
+    </div>
+    <nav class="tabs-e" aria-label="Main">
+      {tabs.map((t) => t.href
+        ? <a class={`tab ${t.cls}`} href={t.href} aria-current={current === t.key ? "page" : undefined}><i class="chip"></i>{t.label}</a>
+        : <span class={`tab ${t.cls} soon`} title="Coming soon"><i class="chip"></i>{t.label}</span>)}
+      <a class="tab" href="/companies/" aria-current={current === "companies" ? "page" : undefined}>Companies</a>
+      {soon.map((s) => <span class="tab soon" title="Coming soon">{s}</span>)}
     </nav>
   </header>
+  <div class="live" aria-label="Live numbers">
+    <div>
+      <span class="item" style="--c:var(--nuc)"><i></i>Nuclear <b id="live-nuc">…</b></span>
+      <span class="item" style="--c:var(--wind)"><i></i>Wind <b id="live-wind">…</b></span>
+      <span class="item" style="--c:var(--sol)"><i></i>Solar <b id="live-sol">…</b></span>
+      <span class="pulse" id="live-when"></span>
+    </div>
+  </div>
   <main id="main"><slot /></main>
   <footer class="site">
     <div>
@@ -43,6 +65,23 @@ const soon = ["Learn", "Careers", "Game", "About"];
     </div>
   </footer>
   <script is:inline>
+    // Live strip: newest hour from the tracker's JSON (same file the tracker page uses).
+    fetch("/data/tracker/latest.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d) return;
+      var now = 0; d.units.forEach(function (u) { now += u.now_mw || 0; });
+      var tot = d.grid_total_mw || [], last = tot[tot.length - 1];
+      document.getElementById("live-nuc").textContent = Math.round(now).toLocaleString("en-CA") + " MW" + (last ? " · " + Math.round(now / last * 100) + "% of Ontario" : "");
+      document.getElementById("live-when").textContent = "IESO, " + new Date(d.last_hour_end_utc).toLocaleString("en-CA", { timeZone: "America/Toronto", hour: "numeric", minute: "2-digit" }) + " Toronto";
+    }).catch(function () {});
+    // Wind and solar: newest real hour from the forecaster's JSON (grid-connected farms).
+    fetch("/data/forecaster/latest.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d) return;
+      [["wind", "live-wind"], ["solar", "live-sol"]].forEach(function (p) {
+        var k = d.kinds[p[0]], v = null;
+        for (var i = k.actual_mw.length - 1; i >= 0; i--) { if (k.actual_mw[i] != null) { v = k.actual_mw[i]; break; } }
+        if (v != null) document.getElementById(p[1]).textContent = Math.round(v).toLocaleString("en-CA") + " MW";
+      });
+    }).catch(function () {});
     (function () {
       var b = document.getElementById("theme"), root = document.documentElement;
       function sync() { var d = root.dataset.theme === "dark"; b.setAttribute("aria-pressed", String(d)); b.textContent = d ? "Light mode" : "Dark mode"; }

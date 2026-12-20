@@ -7,13 +7,14 @@ const TZ = "America/Toronto";
 // Colours come from the site's CSS variables, so they follow the light / dark toggle.
 const C = { ours: "", ieso: "", actual: "", base: "", grid: "", axis: "", ok: "" };
 function readColours() {
-  const cs = getComputedStyle(document.documentElement);
+  const cs = getComputedStyle(document.body);   // body carries data-energy
   const v = (n: string) => cs.getPropertyValue(n).trim();
   Object.assign(C, {
-    ours: v("--c-ours"), ieso: v("--c-ieso"), actual: v("--c-actual"), base: v("--c-base"),
+    ours: v("--e-ink"), ieso: v("--c-ieso"), actual: v("--c-actual"), base: v("--c-base"),
     grid: v("--line"), axis: v("--neutral"), ok: v("--ok"),
   });
 }
+applyKind();
 readColours();
 addEventListener("themechange", () => { readColours(); if (latest) { render(); renderPoll(); } });
 const NAMES: Record<string, string> = {
@@ -23,7 +24,17 @@ const NAMES: Record<string, string> = {
 
 let latest: any = null;
 let board: any = null;
-let kind: Kind = "wind";
+let kind: Kind = new URLSearchParams(location.search).get("kind") === "solar" ? "solar" : "wind";
+
+// Wind and solar share this page. Match the colour family and the top tab to the chosen one.
+function applyKind() {
+  document.body.dataset.energy = kind;
+  document.querySelectorAll(".tabs-e .tab.wind, .tabs-e .tab.sol").forEach((t) => {
+    const on = (kind === "wind" && t.classList.contains("wind")) || (kind === "solar" && t.classList.contains("sol"));
+    if (on) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
+  });
+  document.querySelectorAll("[data-kind]").forEach((x) => x.setAttribute("aria-pressed", String((x as HTMLElement).dataset.kind === kind)));
+}
 let charts: uPlot[] = [];
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -330,7 +341,9 @@ document.querySelectorAll<HTMLButtonElement>("[data-pick]").forEach((b) =>
 document.querySelectorAll<HTMLButtonElement>("[data-kind]").forEach((b) =>
   b.addEventListener("click", () => {
     kind = b.dataset.kind as Kind;
-    document.querySelectorAll("[data-kind]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    history.replaceState(null, "", `?kind=${kind}`);
+    applyKind();
+    readColours();
     if (latest) render();
   }));
 
