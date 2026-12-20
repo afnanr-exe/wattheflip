@@ -1,5 +1,6 @@
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
+import refurb from "../data/refurb.json";
 
 const TZ = "America/Toronto";
 const ORDER = ["Bruce", "Darlington", "Pickering"];
@@ -40,6 +41,12 @@ const toSec = (s: string) => Date.parse(s) / 1000;
 const name = (u: { station: string; unit: number | null; id: string }) => (u.unit == null ? u.id : `${u.station} ${u.unit}`);
 const slug = (u: Unit) => name(u).toLowerCase().replace(/\s+/g, "-");
 const running = (u: Unit) => u.status === "online" || u.status === "reduced";
+// Planned multi-year refurbishment (src/data/refurb.json, sourced). Only applies while IESO shows the unit off,
+// so a unit that comes back shows its real status even if the list is out of date.
+type Refurb = (typeof refurb.units)[number];
+const refurbOf = (u: Unit): Refurb | null =>
+  u.status !== "offline" ? null : refurb.units.find((r) => r.station === u.station && r.unit === u.unit) ?? null;
+const inService = (us: Unit[]) => us.filter((u) => !refurbOf(u));
 
 function ordered(): Unit[] {
   const us = latest.units as Unit[];
@@ -50,6 +57,7 @@ const inStation = (): Unit[] => ordered().filter((u) => station === "All" || u.s
 const selected = (): Unit[] => (reactor ? ordered().filter((u) => u.id === reactor) : inStation());
 
 function statusOf(u: Unit) {
+  if (refurbOf(u)) return { cls: "refurb", label: "Refurbishing" };
   if (u.status === "online") return { cls: "on", label: "Running" };
   if (u.status === "reduced") return { cls: "low", label: "Running below full power" };
   if (u.status === "offline") return { cls: "off", label: "Switched off" };
@@ -75,7 +83,7 @@ function fillReactorSelect() {
   let group: HTMLOptGroupElement | null = null;
   for (const u of inStation()) {
     if (station === "All" && group?.label !== u.station) { group = document.createElement("optgroup"); group.label = u.station; sel.append(group); }
-    const o = new Option(`${name(u)}${running(u) ? "" : " (off)"}`, u.id);
+    const o = new Option(`${name(u)}${running(u) ? "" : refurbOf(u) ? " (refurbishing)" : " (off)"}`, u.id);
     (station === "All" ? group! : sel).append(o);
   }
   sel.value = reactor;
@@ -155,24 +163,41 @@ function render() {
   if (reactor && us.length === 1) {
     const u = us[0], st = statusOf(u);
     const frac = u.ref_mw ? (u.now_mw ?? 0) / u.ref_mw : null;
-    const since = u.status_whole_window ? "7+ days" : u.status_since_utc ? `since ${fmtDay(u.status_since_utc)}` : "";
-    hero(pct(frac), running(u) ? `of ${name(u)}'s full power, right now.` : `${name(u)} is off right now.`, frac);
+    const r = refurbOf(u);
+    const since = r ? `since ${r.since}` : u.status_whole_window ? "7+ days" : u.status_since_utc ? `since ${fmtDay(u.status_since_utc)}` : "";
+    hero(pct(frac), running(u) ? `of ${name(u)}'s full power, right now.` : r ? `${name(u)} is being refurbished, a planned rebuild.` : `${name(u)} is off right now.`, frac);
     $("chart-title").textContent = `${name(u)}: power made`;
     $("stats").replaceChildren(
       stat(fmtMW(u.now_mw), `now (max ${fmtMW(u.ref_mw)})`),
       stat(st.label.replace("Running below full power", "Low power").replace("Running", "On").replace("Switched off", "Off"), since),
       stat(pct(weekCF([u])), "worked, last 7 days"),
     );
+    if (r) {
+      const p = el("p", `${r.what}. Off since ${r.since}. Source: `, "src");
+      const a = el("a", r.source) as HTMLAnchorElement; a.href = r.url;
+      p.append(a, ` (${r.date}).`);
+      $("stats").append(p);
+    }
   } else {
     const n = us.filter(running).length;
+    const svc = inService(us), nRef = us.length - svc.length;
     const where = station === "All" ? "nuclear" : station;
-    hero(pct(share), `of Ontario's electricity is coming from ${where} right now.`, share);
+    hero(pct(share), `of power made on Ontario's grid is coming from ${where} right now.`, share);
     $("chart-title").textContent = station === "All" ? "Nuclear power made" : `${station}: power made`;
-    $("stats").replaceChildren(
-      stat(fmtMW(now), `now (max ${fmtMW(max)})`),
-      stat(`${n} of ${us.length}`, "reactors on"),
-      stat(pct(weekCF(us)), "worked, last 7 days"),
-    );
+    if (!nRef) {
+      $("stats").replaceChildren(
+        stat(fmtMW(now), `now (max ${fmtMW(max)})`),
+        stat(`${n} of ${us.length}`, "reactors on"),
+        stat(pct(weekCF(us)), "worked, last 7 days"),
+      );
+    } else {
+      $("stats").replaceChildren(
+        stat(fmtMW(now), `now (max ${fmtMW(sum(svc.map((u) => u.ref_mw)))} in service)`),
+        stat(`${n} of ${svc.length}`, `in-service reactors on · ${nRef} refurbishing`),
+        stat(pct(weekCF(svc)), "worked, last 7 days (in service)"),
+        stat(pct(weekCF(us)), "whole fleet, incl. refurbishing"),
+      );
+    }
   }
   const all = ordered(), i = all.findIndex((u) => u.id === reactor);
   ($("prev") as HTMLButtonElement).title = i > 0 ? name(all[i - 1]) : name(all[all.length - 1]);
@@ -192,7 +217,7 @@ function renderDots() {
     const row = el("div", undefined, "row");
     for (const u of us) {
       const st = statusOf(u);
-      const word = st.cls === "on" ? "Running" : st.cls === "low" ? "Reduced" : "Off";
+      const word = st.cls === "on" ? "Running" : st.cls === "low" ? "Reduced" : st.cls === "refurb" ? "Refurbishing" : "Off";
       const frac = u.ref_mw ? Math.max(0, Math.min(1, (u.now_mw ?? 0) / u.ref_mw)) : 0;
       const b = el("button", undefined, `tile ${st.cls}`) as HTMLButtonElement;
       b.type = "button";
@@ -215,12 +240,14 @@ function series() {
   const ids = new Set(selected().map((u) => u.id));
   if (range === "week" || !monthly) {
     const us = selected();
+    const cap = reactor ? us : inService(us);
     const times: string[] = latest.times;
     return {
       xs: times.map(toSec),
       out: times.map((_, i) => (us.every((u) => u.output[i] == null) ? null : sum(us.map((u) => u.output[i])))),
-      full: times.map((_, i) => sum(us.map((u) => (u.output[i] == null ? null : u.ref_mw)))),
+      full: times.map((_, i) => sum(cap.map((u) => (u.output[i] == null ? null : u.ref_mw)))),
       monthly: false,
+      excl: !reactor && cap.length < us.length,
     };
   }
   const months: string[] = monthly.months;
@@ -236,12 +263,13 @@ function series() {
     out.push(hrs ? mwh / hrs : null);
     full.push(hrs ? ref : null);
   });
-  return { xs: months.map((m) => Date.UTC(+m.slice(0, 4), +m.slice(5) - 1, 15) / 1000), out, full, monthly: true };
+  return { xs: months.map((m) => Date.UTC(+m.slice(0, 4), +m.slice(5) - 1, 15) / 1000), out, full, monthly: true, excl: false };
 }
 
 function renderChart() {
   chart?.destroy();
   const d = series();
+  $("lg-full").textContent = d.excl ? "Most it could make (reactors not in refurbishment)" : "Most it could make";
   const w = Math.max(280, $("chart").clientWidth);
   const small = w < 520;
   const fmtX = d.monthly

@@ -111,6 +111,9 @@ code { font-family: ui-monospace, monospace; background: var(--sunk); padding: 0
 .live .item { display: inline-flex; gap: 0.4rem; align-items: baseline; color: var(--neutral); }
 .live .item b { font-family: var(--head); font-weight: 700; color: var(--text); font-size: 0.95rem; }
 .live .item i { width: 0.55rem; height: 0.55rem; border-radius: 2px; background: var(--c); display: inline-block; align-self: center; }
+.stale { margin: 0; width: 100%; box-sizing: border-box; padding: 0.55rem 1rem; text-align: center; font-size: 0.85rem; background: var(--warn-tint); color: var(--warn);
+         border-bottom: 1px solid var(--warn); }
+.stale[hidden] { display: none; }
 .live .pulse { color: var(--neutral); margin-left: auto; font-size: 0.75rem; }
 
 footer.site { border-top: 1px solid var(--line); color: var(--neutral); font-size: 0.8rem; background: var(--panel); }
@@ -166,6 +169,9 @@ summary { cursor: pointer; }
 .tile.off { background: transparent; border-style: dashed; }
 .tile.off .st { color: var(--neutral); border: 1px solid var(--off); }
 .tile.off .nm { color: var(--neutral); }
+.tile.refurb { background: transparent; border-style: dashed; }
+.tile.refurb .st { background: var(--sunk); color: var(--text); border: 1px solid var(--line); }
+.tile.refurb .nm { color: var(--neutral); }
 
 .theme { font: inherit; font-size: 0.8rem; background: transparent; color: var(--text); border: 1px solid var(--line);
          border-radius: 999px; padding: 0.25rem 0.75rem; cursor: pointer; }
