@@ -9,7 +9,8 @@ const me = {
     "I'm an Electrical Engineering graduate from Toronto Metropolitan University. I'm interested in energy and nuclear, embedded systems and IoT, and data.",
   ],
   github: "https://github.com/afnanr-exe",
-  linkedin: "",
+  linkedin: "https://www.linkedin.com/in/afnanrah/",
+  portfolio: "https://afnanr-exe.github.io/",
   email: "",
   resume: "", // e.g. "/afnan-rahman-resume.pdf" once the PDF is in /public
 };
@@ -27,6 +28,7 @@ const repo = "https://github.com/afnanr-exe/wattheflip";
         : <p>WATTheFlip is built by {me.name}, an Electrical Engineering graduate from Toronto Metropolitan University, as a free public resource and a portfolio project.</p>}
       <ul class="links">
         {me.linkedin && <li><a href={me.linkedin}>LinkedIn</a></li>}
+        {me.portfolio && <li><a href={me.portfolio}>Portfolio</a></li>}
         <li><a href={me.github}>GitHub</a></li>
         {me.resume && <li><a href={me.resume}>Resume (PDF)</a></li>}
         {me.email && <li><a href={`mailto:${me.email}`}>{me.email}</a></li>}
@@ -71,7 +73,7 @@ const repo = "https://github.com/afnanr-exe/wattheflip";
 
     <section id="contact">
       <h2>Spot a mistake?</h2>
-      <p>Accuracy comes first here. If something is wrong or out of date, please <a href={`${repo}/issues`}>open an issue on GitHub</a>{me.email && <> or email <a href={`mailto:${me.email}`}>{me.email}</a></>}.</p>
+      <p>Accuracy comes first here. If something is wrong or out of date, please <a href={`${repo}/issues`}>open an issue on GitHub</a>{me.email ? <> or email <a href={`mailto:${me.email}`}>{me.email}</a></> : me.linkedin && <> or message me on <a href={me.linkedin}>LinkedIn</a></>}.</p>
     </section>
   </div>
 </Base>
