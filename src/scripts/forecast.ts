@@ -195,6 +195,19 @@ function renderMainChart(k: any) {
         ctx.globalAlpha = 1; ctx.fillStyle = C.axis; ctx.font = `${12 * dpr}px Space Mono`;
         ctx.textAlign = "right"; ctx.fillText("happened  ", fx, u.bbox.top + 14 * dpr);
         ctx.textAlign = "left"; ctx.fillText("  forecast", fx, u.bbox.top + 14 * dpr);
+        // Name each line right on the chart, at its last point.
+        ctx.font = `bold ${12 * dpr}px Space Mono`; ctx.textAlign = "right";
+        const lastY: number[] = [];
+        ([[1, "Actual", C.actual], [2, "Ours", C.ours], [3, "IESO", C.ieso]] as [number, string, string][]).forEach(([si, name, colr]) => {
+          const d = u.data[si] as (number | null)[];
+          let i = d.length - 1; while (i >= 0 && d[i] == null) i--;
+          if (i < 0) return;
+          const px = u.valToPos(u.data[0][i], "x", true);
+          let py = u.valToPos(d[i] as number, "y", true) - 6 * dpr;
+          for (const y of lastY) if (Math.abs(py - y) < 14 * dpr) py = y - 14 * dpr;
+          lastY.push(py);
+          ctx.fillStyle = colr; ctx.fillText(name, px - 4 * dpr, py);
+        });
         ctx.restore();
         // "now" line, so the reader sees where forecast meets reality
         const x = u.valToPos(now, "x", true);
