@@ -10,6 +10,8 @@
     "preview": "astro preview"
   },
   "dependencies": {
+    "@fontsource/atkinson-hyperlegible": "^5.3.1",
+    "@fontsource/barlow": "^5.3.1",
     "@fontsource/space-mono": "^5.3.1",
     "astro": "^7.5.2",
     "uplot": "^1.6.32"

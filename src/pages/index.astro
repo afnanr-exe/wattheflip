@@ -2,17 +2,39 @@
 import Base from "../layouts/Base.astro";
 ---
 <Base title="Ontario Nuclear and Energy Hub" description="A free, unofficial learning hub about Ontario's nuclear fleet, the grid, and wind and solar forecasting.">
-  <div class="slot" role="img" aria-label="Placeholder for hero art" style="max-width:640px;margin:1rem auto">SLOT: hero_scene 640x360</div>
-  <h1>Watt the Flip</h1>
-  <p>A free place to learn how Ontario's power works, from the atom to the outlet.</p>
+  <section class="home-hero">
+    <div>
+      <p class="kicker">Ontario's power, explained</p>
+      <h1>From the atom to the outlet.</h1>
+      <p class="lede">A free place to see how Ontario makes its electricity, with live public data and plain words.</p>
+    </div>
+    <div class="slot" role="img" aria-label="Placeholder for hero art">SLOT: hero_scene 640x360</div>
+  </section>
 
-  <div class="cards" style="margin-top:1.5rem">
-    <a class="card" href="/tracker/" style="text-decoration:none;color:inherit">
-      <div class="label">Live now</div>
-      <div class="big" style="color:var(--main)">Ontario Nuclear Tracker</div>
-      <div class="sub">Hourly output and capability for every unit at Bruce, Darlington and Pickering.</div>
+  <div class="cards">
+    <a class="card go" href="/tracker/" style="--c:var(--nuc)">
+      <div class="label">Nuclear · live now</div>
+      <div class="big">Ontario Nuclear Tracker</div>
+      <div class="sub">Hourly output for every reactor at Bruce, Darlington and Pickering.</div>
     </a>
-    <div class="card"><div class="label">Coming soon</div><div class="big">48 h wind and solar forecast</div><div class="sub">Our model vs IESO's forecast vs what really happened.</div></div>
-    <div class="card"><div class="label">Coming soon</div><div class="big">Learn and game</div><div class="sub">Plain-language units and a story game.</div></div>
+    <div class="card" style="--c:var(--wind)">
+      <div class="label">Wind · coming soon</div>
+      <div class="big">48 h wind forecast</div>
+      <div class="sub">Our model vs IESO's forecast vs what really happened.</div>
+    </div>
+    <div class="card" style="--c:var(--sol)">
+      <div class="label">Solar · coming soon</div>
+      <div class="big">48 h solar forecast</div>
+      <div class="sub">Same scoreboard, for sunshine.</div>
+    </div>
   </div>
 </Base>
+
+<style>
+  .home-hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 1.5rem; align-items: center; margin: 0.5rem 0 2rem; }
+  .kicker { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--neutral); margin: 0; }
+  .lede { font-size: 1.1rem; }
+  .go { text-decoration: none; color: inherit; }
+  .go:hover { border-color: var(--text); border-top-color: var(--c); }
+  @media (max-width: 44rem) { .home-hero { grid-template-columns: 1fr; } }
+</style>
