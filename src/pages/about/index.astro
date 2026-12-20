@@ -11,7 +11,8 @@ const me = {
   github: "https://github.com/afnanr-exe",
   linkedin: "https://www.linkedin.com/in/afnanrah/",
   portfolio: "https://afnanr-exe.github.io/",
-  email: "",
+  // Email is split and put together by a script, so simple scraper bots don't see it in the HTML.
+  email: { user: "afnan061502", domain: "gmail.com" },
   resume: "", // e.g. "/afnan-rahman-resume.pdf" once the PDF is in /public
 };
 const repo = "https://github.com/afnanr-exe/wattheflip";
@@ -31,7 +32,7 @@ const repo = "https://github.com/afnanr-exe/wattheflip";
         {me.portfolio && <li><a href={me.portfolio}>Portfolio</a></li>}
         <li><a href={me.github}>GitHub</a></li>
         {me.resume && <li><a href={me.resume}>Resume (PDF)</a></li>}
-        {me.email && <li><a href={`mailto:${me.email}`}>{me.email}</a></li>}
+        {me.email && <li><a class="mail" data-u={me.email.user} data-d={me.email.domain}>Email</a></li>}
       </ul>
     </section>
 
@@ -73,10 +74,19 @@ const repo = "https://github.com/afnanr-exe/wattheflip";
 
     <section id="contact">
       <h2>Spot a mistake?</h2>
-      <p>Accuracy comes first here. If something is wrong or out of date, please <a href={`${repo}/issues`}>open an issue on GitHub</a>{me.email ? <> or email <a href={`mailto:${me.email}`}>{me.email}</a></> : me.linkedin && <> or message me on <a href={me.linkedin}>LinkedIn</a></>}.</p>
+      <p>Accuracy comes first here. If something is wrong or out of date, please <a href={`${repo}/issues`}>open an issue on GitHub</a>{me.email ? <> or <a class="mail" data-u={me.email.user} data-d={me.email.domain}>email me</a></> : me.linkedin && <> or message me on <a href={me.linkedin}>LinkedIn</a></>}.</p>
     </section>
   </div>
 </Base>
+
+<script>
+  // Build the mailto link in the browser. The full address never appears in the page source.
+  document.querySelectorAll<HTMLAnchorElement>("a.mail").forEach((a) => {
+    const addr = `${a.dataset.u}@${a.dataset.d}`;
+    a.href = `mailto:${addr}`;
+    if (a.textContent === "Email") a.textContent = addr;
+  });
+</script>
 
 <style>
   .about { max-width: 44rem; }
