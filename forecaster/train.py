@@ -91,6 +91,10 @@ def train(kind: str) -> dict:
     wf_summ = scoring.summary(wf_rows, list(models.MODEL_NAMES))
     print(f"[{kind}] 12 month walk-forward: {wf_summ}")
     save_backtest_series(kind, wf, y, act, winner, wf_summ)
+    try:
+        honest_test(kind, X, y, act, curve, winner, wf_start, end, wf_days)
+    except Exception as e:        # the honest test needs the Previous Runs API; keep going without it
+        print(f"[{kind}] honest test skipped: {e}")
     for n in models.MODEL_NAMES:
         print(f"[{kind}] {n:10s} {summ.get(n)}")
     print(f"[{kind}] persistence {summ.get('persistence')}  -> winner: {winner}")
@@ -122,6 +126,107 @@ def train(kind: str) -> dict:
     return report
 
 
+def _ieso_by_issue(kind: str, cap: pd.Series) -> pd.Series:
+    """IESO's 06:00 forecasts from the archive, indexed by (issue, target), as capacity factor."""
+    import json
+    vals = {}
+    for p in sorted((config.ARCHIVE / "ieso").glob("*.json")):
+        issue = scoring.issue_time(p.stem)
+        for t, mw in json.loads(p.read_text()).get(kind, {}).items():
+            if mw is not None:
+                vals[(issue, pd.Timestamp(t))] = mw
+    if not vals:
+        return pd.Series(dtype=float)
+    s = pd.Series(vals, dtype=float)
+    c = cap.reindex(s.index.get_level_values(1)).ffill().bfill().to_numpy()
+    return s / c
+
+
+def honest_test(kind, X0, y, act, curve, winner, start: date, end: date, days):
+    """The fair version of the year test. Live, a 06:00 forecast uses that night's weather
+    run, so forecast hours 1-12 use weather about 12-23 h old, hours 13-36 about a day older,
+    and hours 37-48 two days older. Here each forecast hour gets weather that was exactly
+    that old (Open-Meteo Previous Runs), from models trained only on earlier months.
+    This is like-for-like with the IESO's 06:00 forecasts, so we compare head to head."""
+    import json
+    X1 = features.BUILD[kind](weather.previous(kind, start, end, 1), curve)
+    X2 = features.BUILD[kind](weather.previous(kind, start, end, 2), curve)
+    src = {0: {}, 1: {}, 2: {}}
+    for a, b, fitted in blocks:
+        for k, Xs in ((0, X0), (1, X1), (2, X2)):
+            Xb = Xs.reindex(X0.index[(X0.index > a) & (X0.index <= b)])
+            Xb = Xb.reindex(columns=X0.columns)
+            for n, m in fitted.items():
+                p = pd.Series(models.predict(kind, m, Xb.ffill(limit=2)), index=Xb.index)
+                p[Xb.isna().all(axis=1).to_numpy()] = np.nan
+                src[k].setdefault(n, []).append(p)
+    src = {k: {n: pd.concat(v) for n, v in d.items()} for k, d in src.items()}
+    issues = scoring.issue_times(days)
+
+    def by_issue(name):
+        vals = {}
+        for i in issues:
+            for L in range(1, config.HORIZON_HOURS + 1):
+                t = i + pd.Timedelta(hours=L)
+                k = 0 if L <= 12 else 1 if L <= 36 else 2
+                vals[(i, t)] = src[k][name].get(t, np.nan)
+        return pd.Series(vals, dtype=float)
+
+    preds = {n: by_issue(n) for n in models.MODEL_NAMES}
+    rows = scoring.by_lead(y, issues, preds)
+    summ = scoring.summary(rows, list(models.MODEL_NAMES))
+    ie = _ieso_by_issue(kind, act[f"{kind}_cap"])
+    ov = [i for i in issues if (i, i + pd.Timedelta(hours=1)) in ie.index]
+    vs = {}
+    if ov:
+        ovi = pd.DatetimeIndex(ov)
+        rows_vs = scoring.by_lead(y, ovi, {"ours": preds[winner], "ieso": ie})
+        vs = {"days": len(ov), "range": [str(ov[0].date()), str(ov[-1].date())],
+              "summary": scoring.summary(rows_vs, ["ours", "ieso"]), "by_lead": rows_vs}
+    print(f"[{kind}] HONEST year test: {summ}")
+    print(f"[{kind}] HONEST vs IESO ({len(ov)} days): {vs.get('summary')}")
+
+    # Daily misses per forecast (48 hours each), and a continuous day-ahead series
+    # (hours 1-24 of each 06:00 forecast) for the hour-by-hour chart.
+    night_ok = lambda t, p: not (kind == "solar" and p == 0 and (y.get(t, 0) or 0) < 0.005)
+    daily = {"dates": [], "ours": [], "persistence": [], "ieso": []}
+    hours = {}
+    for i in issues:
+        e = {"ours": [], "persistence": [], "ieso": []}
+        for L in range(1, config.HORIZON_HOURS + 1):
+            t = i + pd.Timedelta(hours=L)
+            a_ = y.get(t, np.nan)
+            o = preds[winner].get((i, t), np.nan)
+            pe = scoring.persistence(y, i, t)
+            iv = ie.get((i, t), np.nan) if len(ie) else np.nan
+            if L <= 24:
+                hours[t] = (a_, o, iv, pe)
+            if np.isnan(a_) or np.isnan(o) or not night_ok(t, o):
+                continue
+            e["ours"].append(abs(o - a_))
+            if not np.isnan(pe):
+                e["persistence"].append(abs(pe - a_))
+            if not np.isnan(iv):
+                e["ieso"].append(abs(iv - a_))
+        daily["dates"].append(str(i.date()))
+        for k_ in e:
+            daily[k_].append(round(float(np.mean(e[k_])) * 100, 2) if len(e[k_]) >= 4 else None)
+    idx = pd.date_range(min(hours), max(hours), freq="h")
+    col = lambda j: [None if (t not in hours or np.isnan(hours[t][j])) else round(float(hours[t][j]), 3) for t in idx]
+    path = config.MODELS / f"{kind}_backtest.json"
+    out = json.loads(path.read_text())
+    out.update({
+        "honest": True,
+        "note": ("Fair test: each forecast hour uses weather exactly as old as it would be live, "
+                 "from models trained only on earlier months."),
+        "honest_12m": summ, "honest_by_lead": rows, "vs_ieso": vs,
+        "hourly": {"start": idx[0].strftime("%Y-%m-%dT%H:%MZ"), "step_s": 3600,
+                   "actual": col(0), "ours": col(1), "ieso": col(2), "persistence": col(3)},
+        "daily_mae": daily,
+    })
+    path.write_text(json.dumps(out, separators=(",", ":")))
+
+
 def ieso_day_ahead(kind: str, cap: pd.Series) -> pd.Series:
     """IESO's own forecast for each hour, taken from its 06:00 EST issue that hour
     belongs to (forecast hours 1 to 24), as capacity factor."""
@@ -138,10 +243,14 @@ def ieso_day_ahead(kind: str, cap: pd.Series) -> pd.Series:
     return s / cap.reindex(s.index).ffill().bfill()
 
 
+blocks: list = []      # (train_end, test_end, fitted models) from the last walk_forward run
+
+
 def walk_forward(kind, X, y, start: date, end: date, lgb_cols=None) -> dict:
     """A fair full-year test. For each of the last 12 months: train only on the hours
     before that month starts, then predict that month. Like running it live all year."""
     preds = {n: [] for n in models.MODEL_NAMES}
+    blocks.clear()
     m0 = date(start.year, start.month, 1) + timedelta(days=32)
     m0 = date(m0.year, m0.month, 1)
     months = pd.date_range(m0, end, freq="MS")
@@ -153,10 +262,112 @@ def walk_forward(kind, X, y, start: date, end: date, lgb_cols=None) -> dict:
         if not tst.any():
             continue
         fitted = models.fit_both(kind, X[trn], y[trn], lgb_cols)
+        blocks.append((a, b, fitted))
         for n, m in fitted.items():
             preds[n].append(pd.Series(models.predict(kind, m, X[tst]), index=X.index[tst]))
         print(f"[{kind}] walk-forward block to {b.date()} done")
     return {n: pd.concat(v) for n, v in preds.items()}
+
+
+def _ieso_by_issue(kind: str, cap: pd.Series) -> pd.Series:
+    """IESO's 06:00 forecasts from the archive, indexed by (issue, target), as capacity factor."""
+    import json
+    vals = {}
+    for p in sorted((config.ARCHIVE / "ieso").glob("*.json")):
+        issue = scoring.issue_time(p.stem)
+        for t, mw in json.loads(p.read_text()).get(kind, {}).items():
+            if mw is not None:
+                vals[(issue, pd.Timestamp(t))] = mw
+    if not vals:
+        return pd.Series(dtype=float)
+    s = pd.Series(vals, dtype=float)
+    c = cap.reindex(s.index.get_level_values(1)).ffill().bfill().to_numpy()
+    return s / c
+
+
+def honest_test(kind, X0, y, act, curve, winner, start: date, end: date, days):
+    """The fair version of the year test. Live, a 06:00 forecast uses that night's weather
+    run, so forecast hours 1-12 use weather about 12-23 h old, hours 13-36 about a day older,
+    and hours 37-48 two days older. Here each forecast hour gets weather that was exactly
+    that old (Open-Meteo Previous Runs), from models trained only on earlier months.
+    This is like-for-like with the IESO's 06:00 forecasts, so we compare head to head."""
+    import json
+    X1 = features.BUILD[kind](weather.previous(kind, start, end, 1), curve)
+    X2 = features.BUILD[kind](weather.previous(kind, start, end, 2), curve)
+    src = {0: {}, 1: {}, 2: {}}
+    for a, b, fitted in blocks:
+        for k, Xs in ((0, X0), (1, X1), (2, X2)):
+            Xb = Xs.reindex(X0.index[(X0.index > a) & (X0.index <= b)])
+            Xb = Xb.reindex(columns=X0.columns)
+            for n, m in fitted.items():
+                p = pd.Series(models.predict(kind, m, Xb.ffill(limit=2)), index=Xb.index)
+                p[Xb.isna().all(axis=1).to_numpy()] = np.nan
+                src[k].setdefault(n, []).append(p)
+    src = {k: {n: pd.concat(v) for n, v in d.items()} for k, d in src.items()}
+    issues = scoring.issue_times(days)
+
+    def by_issue(name):
+        vals = {}
+        for i in issues:
+            for L in range(1, config.HORIZON_HOURS + 1):
+                t = i + pd.Timedelta(hours=L)
+                k = 0 if L <= 12 else 1 if L <= 36 else 2
+                vals[(i, t)] = src[k][name].get(t, np.nan)
+        return pd.Series(vals, dtype=float)
+
+    preds = {n: by_issue(n) for n in models.MODEL_NAMES}
+    rows = scoring.by_lead(y, issues, preds)
+    summ = scoring.summary(rows, list(models.MODEL_NAMES))
+    ie = _ieso_by_issue(kind, act[f"{kind}_cap"])
+    ov = [i for i in issues if (i, i + pd.Timedelta(hours=1)) in ie.index]
+    vs = {}
+    if ov:
+        ovi = pd.DatetimeIndex(ov)
+        rows_vs = scoring.by_lead(y, ovi, {"ours": preds[winner], "ieso": ie})
+        vs = {"days": len(ov), "range": [str(ov[0].date()), str(ov[-1].date())],
+              "summary": scoring.summary(rows_vs, ["ours", "ieso"]), "by_lead": rows_vs}
+    print(f"[{kind}] HONEST year test: {summ}")
+    print(f"[{kind}] HONEST vs IESO ({len(ov)} days): {vs.get('summary')}")
+
+    # Daily misses per forecast (48 hours each), and a continuous day-ahead series
+    # (hours 1-24 of each 06:00 forecast) for the hour-by-hour chart.
+    night_ok = lambda t, p: not (kind == "solar" and p == 0 and (y.get(t, 0) or 0) < 0.005)
+    daily = {"dates": [], "ours": [], "persistence": [], "ieso": []}
+    hours = {}
+    for i in issues:
+        e = {"ours": [], "persistence": [], "ieso": []}
+        for L in range(1, config.HORIZON_HOURS + 1):
+            t = i + pd.Timedelta(hours=L)
+            a_ = y.get(t, np.nan)
+            o = preds[winner].get((i, t), np.nan)
+            pe = scoring.persistence(y, i, t)
+            iv = ie.get((i, t), np.nan) if len(ie) else np.nan
+            if L <= 24:
+                hours[t] = (a_, o, iv, pe)
+            if np.isnan(a_) or np.isnan(o) or not night_ok(t, o):
+                continue
+            e["ours"].append(abs(o - a_))
+            if not np.isnan(pe):
+                e["persistence"].append(abs(pe - a_))
+            if not np.isnan(iv):
+                e["ieso"].append(abs(iv - a_))
+        daily["dates"].append(str(i.date()))
+        for k_ in e:
+            daily[k_].append(round(float(np.mean(e[k_])) * 100, 2) if len(e[k_]) >= 4 else None)
+    idx = pd.date_range(min(hours), max(hours), freq="h")
+    col = lambda j: [None if (t not in hours or np.isnan(hours[t][j])) else round(float(hours[t][j]), 3) for t in idx]
+    path = config.MODELS / f"{kind}_backtest.json"
+    out = json.loads(path.read_text())
+    out.update({
+        "honest": True,
+        "note": ("Fair test: each forecast hour uses weather exactly as old as it would be live, "
+                 "from models trained only on earlier months."),
+        "honest_12m": summ, "honest_by_lead": rows, "vs_ieso": vs,
+        "hourly": {"start": idx[0].strftime("%Y-%m-%dT%H:%MZ"), "step_s": 3600,
+                   "actual": col(0), "ours": col(1), "ieso": col(2), "persistence": col(3)},
+        "daily_mae": daily,
+    })
+    path.write_text(json.dumps(out, separators=(",", ":")))
 
 
 def ieso_day_ahead(kind: str, cap: pd.Series) -> pd.Series:
