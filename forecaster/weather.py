@@ -150,13 +150,13 @@ def _history(kind: str, start: date, end: date, variables: list[str]) -> pd.Data
     return df[~df.index.duplicated(keep="last")]
 
 
-def previous(kind: str, start: date, end: date, day: int) -> pd.DataFrame:
+def previous(kind: str, start: date, end: date, day: int, variables: list[str] | None = None) -> pd.DataFrame:
     """Weather as it was forecast `day` days EARLIER (Open-Meteo Previous Runs API).
     Used only for the honest test: day 1 = from a model run about 24 h older,
     day 2 = about 48 h older. Same column names as history(), so the same features work.
     One request per month with all points; cached."""
     points, base = _which(kind)
-    variables = base + _extra(kind)
+    variables = variables or (base + _extra(kind))
     names = [f"{v}_previous_day{day}" for v in variables]
     config.CACHE.mkdir(parents=True, exist_ok=True)
     frames = []
