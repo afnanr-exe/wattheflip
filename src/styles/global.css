@@ -8,7 +8,7 @@
   /* base */
   --base: #ffffff;      /* page: clear white (Afnan: no cream/yellowish) */
   --panel: #ffffff;     /* cards */
-  --sunk: #f1e6e8;      /* tracks, strips: pastel ash rose (Afnan, Dec 20) */
+  --sunk: #f2f3f5;      /* tracks, strips: cool grey (Afnan, Dec 20: no tints) */
   --line: #e4e6ea;      /* hairlines */
   --text: #171012;      /* ink = locked base dark */
   --neutral: #575a61;   /* secondary text */
