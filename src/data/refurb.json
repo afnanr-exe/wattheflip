@@ -1,0 +1,17 @@
+{
+  "_note": "Reactors in a planned, multi-year refurbishment. Shown as 'Refurbishing' only while IESO data shows them off. Check each entry when a unit returns. Checked 2026-12-20.",
+  "units": [
+    { "station": "Bruce", "unit": 4, "since": "February 2025", "what": "Major Component Replacement (a rebuild of the reactor core parts)",
+      "source": "World Nuclear News", "url": "https://www.world-nuclear-news.org/articles/bruce-unit-5-refurbishment-begins", "date": "2026-11-03" },
+    { "station": "Bruce", "unit": 5, "since": "November 1, 2026", "what": "Major Component Replacement",
+      "source": "World Nuclear News", "url": "https://www.world-nuclear-news.org/articles/bruce-unit-5-refurbishment-begins", "date": "2026-11-03" },
+    { "station": "Pickering", "unit": 5, "since": "September 2026", "what": "Refurbishment. Main work planned from January 2027, pending CNSC approval",
+      "source": "OPG Pickering refurbishment", "url": "https://www.opg.com/projects-services/projects/nuclear/pickering-refurbishment/", "date": "checked 2026-12-20" },
+    { "station": "Pickering", "unit": 6, "since": "September 2026", "what": "Refurbishment. Main work planned from January 2027, pending CNSC approval",
+      "source": "OPG Pickering refurbishment", "url": "https://www.opg.com/projects-services/projects/nuclear/pickering-refurbishment/", "date": "checked 2026-12-20" },
+    { "station": "Pickering", "unit": 7, "since": "September 2026", "what": "Refurbishment. Main work planned from January 2027, pending CNSC approval",
+      "source": "OPG Pickering refurbishment", "url": "https://www.opg.com/projects-services/projects/nuclear/pickering-refurbishment/", "date": "checked 2026-12-20" },
+    { "station": "Pickering", "unit": 8, "since": "September 2026", "what": "Refurbishment. Main work planned from January 2027, pending CNSC approval",
+      "source": "OPG Pickering refurbishment", "url": "https://www.opg.com/projects-services/projects/nuclear/pickering-refurbishment/", "date": "checked 2026-12-20" }
+  ]
+}
