@@ -3,9 +3,9 @@ import "@fontsource/barlow/400.css";
 import "@fontsource/barlow/600.css";
 import "@fontsource/barlow/700.css";
 import "@fontsource/barlow/800.css";
-// Wordmark only: Outfit ExtraBold for WATT, Raleway Light for heFlip (Afnan's pick).
+// Wordmark only: Outfit ExtraBold for WATT, Raleway SemiBold for heFlip (Afnan: Light was too thin to see).
 import "@fontsource/outfit/latin-800.css";
-import "@fontsource/raleway/latin-300.css";
+import "@fontsource/raleway/latin-600.css";
 import "@fontsource/atkinson-hyperlegible/400.css";
 import "@fontsource/atkinson-hyperlegible/700.css";
 import "../styles/global.css";
@@ -13,12 +13,15 @@ import LogoTT from "../components/LogoTT.astro";
 
 interface Props { title: string; description: string; current?: string; energy?: "nuclear" | "wind" | "solar" | "hydro" }
 const { title, description, current, energy } = Astro.props;
-// Energy tabs: each energy type has its own colour family (see global.css).
+// Main tabs (Afnan, Dec 21). The tracker and forecast pages light up "Trackers" and "Tools".
 const tabs = [
-  { href: "/tracker/", label: "Nuclear", key: "tracker", cls: "nuc" },
-  { href: "/forecast/?kind=wind", label: "Wind", key: "wind", cls: "wind" },
-  { href: "/forecast/?kind=solar", label: "Solar", key: "solar", cls: "sol" },
+  { href: "/trackers/", label: "Trackers", keys: ["trackers", "tracker"] },
+  { href: "/companies/", label: "Industry Limelight", keys: ["companies"] },
+  { href: "/forecast/", label: "Tools", keys: ["wind", "solar", "tools"] },
+  { href: "", label: "Games", keys: ["games"] },
+  { href: "/about/", label: "About me, Afnan", keys: ["about"] },
 ];
+const isCur = (t: { keys: string[] }) => (current && t.keys.includes(current) ? "page" : undefined);
 ---
 <!doctype html>
 <html lang="en-CA">
@@ -46,10 +49,8 @@ const tabs = [
     </div>
     <nav class="tabs-e" aria-label="Main">
       {tabs.map((t) => t.href
-        ? <a class={`tab ${t.cls}`} href={t.href} aria-current={current === t.key ? "page" : undefined}><i class="chip"></i>{t.label}</a>
-        : <span class={`tab ${t.cls} soon`} title="Coming soon"><i class="chip"></i>{t.label}</span>)}
-      <a class="tab" href="/companies/" aria-current={current === "companies" ? "page" : undefined}>Companies</a>
-      <a class="tab" href="/about/" aria-current={current === "about" ? "page" : undefined}>About</a>
+        ? <a class="tab" href={t.href} aria-current={isCur(t)}>{t.label}</a>
+        : <span class="tab soon" title="Coming soon">{t.label}</span>)}
     </nav>
   </header>
   <div class="live" aria-label="Live numbers">
@@ -60,7 +61,6 @@ const tabs = [
       <span class="pulse" id="live-when"></span>
     </div>
   </div>
-  <p class="stale" id="stale" role="status" hidden></p>
   <main id="main"><slot /></main>
   <footer class="site">
     <div>
@@ -76,14 +76,7 @@ const tabs = [
       var now = 0; d.units.forEach(function (u) { now += u.now_mw || 0; });
       var tot = d.grid_total_mw || [], last = tot[tot.length - 1];
       document.getElementById("live-nuc").textContent = Math.round(now).toLocaleString("en-CA") + " MW" + (last ? " · " + Math.round(now / last * 100) + "% of Ontario" : "");
-      document.getElementById("live-when").textContent = "IESO, " + new Date(d.last_hour_end_utc).toLocaleString("en-CA", { timeZone: "America/Toronto", hour: "numeric", minute: "2-digit" }) + " Toronto";
-      // Stale-data banner: the update runs hourly, so data older than 3 hours means something is late.
-      var age = Date.now() - Date.parse(d.last_hour_end_utc);
-      if (age > 3 * 3600 * 1000) {
-        var st = document.getElementById("stale");
-        st.textContent = "Data delayed. The newest IESO hour here is from " + new Date(d.last_hour_end_utc).toLocaleString("en-CA", { timeZone: "America/Toronto", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " (Toronto time), about " + Math.round(age / 3600000) + " hours ago. \"Right now\" numbers are out of date until the next update.";
-        st.hidden = false;
-      }
+      document.getElementById("live-when").textContent = "Last updated " + new Date(d.last_hour_end_utc).toLocaleString("en-CA", { timeZone: "America/Toronto", hour: "numeric", minute: "2-digit" }) + " Toronto time (IESO)";
     }).catch(function () {});
     // Wind and solar: newest real hour from the forecaster's JSON (grid-connected farms).
     fetch("/data/forecaster/latest.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {

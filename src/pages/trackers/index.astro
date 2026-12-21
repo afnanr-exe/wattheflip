@@ -1,0 +1,33 @@
+---
+import Base from "../../layouts/Base.astro";
+---
+<Base title="Energy Trackers" description="Ontario nuclear, solar and wind energy trackers and forecasters, from IESO public data." current="trackers">
+  <p class="kicker">Trackers</p>
+  <h1>Energy Trackers</h1>
+  <p class="lede">Ontario nuclear, solar and wind energy trackers and forecasters.</p>
+
+  <div class="cards">
+    <a class="card go" href="/tracker/" style="--c:var(--nuc)">
+      <div class="label">Nuclear · updated hourly</div>
+      <div class="big">Ontario Nuclear Tracker</div>
+      <div class="sub">Hourly output for every reactor at Bruce, Darlington and Pickering.</div>
+    </a>
+    <a class="card go" href="/forecast/?kind=wind" style="--c:var(--wind)">
+      <div class="label">Wind · next 2 days</div>
+      <div class="big">Wind forecast</div>
+      <div class="sub">My model vs the IESO's forecast vs what really happened.</div>
+    </a>
+    <a class="card go" href="/forecast/?kind=solar" style="--c:var(--sol)">
+      <div class="label">Solar · next 2 days</div>
+      <div class="big">Solar forecast</div>
+      <div class="sub">Same scoreboard, for sunshine.</div>
+    </a>
+  </div>
+</Base>
+
+<style>
+  .kicker { font-family: var(--head); font-size: 1rem; font-weight: 700; color: var(--neutral); margin: 0; }
+  .lede { font-size: 1.1rem; margin-bottom: 1.5rem; }
+  .go { text-decoration: none; color: inherit; }
+  .go:hover { border-color: var(--text); border-top-color: var(--c); }
+</style>
