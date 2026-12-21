@@ -13,9 +13,10 @@ const groups = [
 <Base title="Ontario energy hub" description="The unofficial hub of energy info for Ontario: free nuclear, wind and solar trackers, forecasters, and a bit of fun.">
   <section class="home-hero">
     <div>
-      <p class="kicker">Ever wonder where your power comes from when you flip a switch?</p>
+      <p class="kicker">Wat the flip is Ontario power all about?!</p>
       <h1>Welcome to Ontario's unofficial energy hub</h1>
-      <p class="lede">Free, forecasters, and fun.</p>
+      <p class="lede">Ever wonder where your power comes from when you flip a switch?</p>
+      <p class="tag">Free, forecasters, and fun.</p>
     </div>
   </section>
 
@@ -66,9 +67,11 @@ const groups = [
 </Base>
 
 <style>
-  .home-hero { margin: 0.5rem 0 1.75rem; max-width: 44rem; }
+  .home-hero { margin: 0.5rem 0 1.75rem; max-width: 52rem; }
+  .home-hero h1 { text-wrap: balance; }
   .kicker { font-family: var(--head); font-size: 1rem; font-weight: 700; color: var(--neutral); margin: 0; }
-  .lede { font-size: 1.1rem; }
+  .lede { font-size: 1.1rem; margin-bottom: 0.2rem; }
+  .tag { margin: 0; color: var(--neutral); font-family: var(--head); font-weight: 600; }
   .go { text-decoration: none; color: inherit; }
   .go:hover { border-color: var(--text); border-top-color: var(--c); }
 
