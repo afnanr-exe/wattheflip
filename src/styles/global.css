@@ -97,7 +97,7 @@ code { font-family: ui-monospace, monospace; background: var(--sunk); padding: 0
 .wordmark .word span { font-family: "Raleway", var(--head); font-weight: 300; }
 /* The logo's TT replaces the letters TT in WATT. Its top lines up with the capitals,
    and the little mouth hangs below the baseline. */
-.wordmark .tt { display: inline-block; height: 1.22em; width: 1.68em; vertical-align: -0.5em; margin: 0 0.02em 0 0.01em; }
+.wordmark .tt { display: inline-block; height: 1.49em; width: 1.83em; vertical-align: -0.79em; margin: 0 0.02em 0 0.01em; }
 .top .tabs-e { width: min(100%, 72rem); margin: 0 auto; padding: 0 1rem; display: flex; gap: 0.25rem; overflow-x: auto; }
 .tab { font-family: var(--head); font-weight: 600; font-size: 0.95rem; padding: 0.7rem 0.85rem 0.6rem; color: var(--neutral);
        text-decoration: none; border-bottom: 3px solid transparent; white-space: nowrap; display: inline-flex; align-items: center; gap: 0.45rem; }
