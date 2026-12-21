@@ -3,9 +3,13 @@ import "@fontsource/barlow/400.css";
 import "@fontsource/barlow/600.css";
 import "@fontsource/barlow/700.css";
 import "@fontsource/barlow/800.css";
+// Wordmark only: Outfit ExtraBold for WATT, Raleway Light for heFlip (Afnan's pick).
+import "@fontsource/outfit/latin-800.css";
+import "@fontsource/raleway/latin-300.css";
 import "@fontsource/atkinson-hyperlegible/400.css";
 import "@fontsource/atkinson-hyperlegible/700.css";
 import "../styles/global.css";
+import LogoTT from "../components/LogoTT.astro";
 
 interface Props { title: string; description: string; current?: string; energy?: "nuclear" | "wind" | "solar" | "hydro" }
 const { title, description, current, energy } = Astro.props;
@@ -23,6 +27,8 @@ const tabs = [
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{title} | WATTheFlip</title>
   <meta name="description" content={description} />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/brand/logo.png" type="image/png" sizes="64x64" />
   <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
   <script is:inline>
     // Set the theme before the page paints, so there is no flash. Saved in this browser only.
@@ -34,7 +40,7 @@ const tabs = [
   <header class="top">
     <div class="bar1">
       <a class="wordmark" href="/" aria-label="WATTheFlip home">
-        <span class="word"><b>WATT</b><span>heFlip</span></span>
+        <span class="word"><b>WA<LogoTT class="tt" /></b><span>heFlip</span></span>
       </a>
       <button class="theme" id="theme" type="button" aria-pressed="false">Dark mode</button>
     </div>
