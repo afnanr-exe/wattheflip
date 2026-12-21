@@ -2,7 +2,7 @@
 import CallIt from "../components/CallIt.astro";
 import Base from "../layouts/Base.astro";
 import data from "../data/companies.json";
-// Scoreboard panel: count and first two names per energy type (alphabetical, as in the data file).
+// Industry in action: every company as a leaderboard-style row, grouped by type, with no rank numbers.
 const groups = [
   { key: "nuclear", label: "Nuclear", c: "var(--nuc)" },
   { key: "wind", label: "Wind", c: "var(--wind)" },
@@ -10,80 +10,120 @@ const groups = [
   { key: "infra", label: "Infrastructure", c: "var(--inf)" },
 ].map((g) => ({ ...g, list: data.companies.filter((x) => x.type === g.key) }));
 ---
-<Base title="Ontario Nuclear and Energy Hub" description="A free, unofficial learning hub about Ontario's nuclear fleet, the grid, and wind and solar forecasting.">
+<Base title="Ontario energy hub" description="The unofficial hub of energy info for Ontario: free nuclear, wind and solar trackers, forecasters, and a bit of fun.">
   <section class="home-hero">
     <div>
-      <p class="kicker">Ontario's power, explained</p>
-      <h1>From the atom to the outlet.</h1>
-      <p class="lede">A free place to see how Ontario makes its electricity, with live public data and plain words.</p>
+      <p class="kicker">Wat the flip is Ontario power all about?!</p>
+      <h1>Welcome to the unofficial hub of energy info of Ontario</h1>
+      <p class="lede">Free, forecasters, and fun.</p>
     </div>
   </section>
 
-  <div class="cards">
-    <a class="card go" href="/tracker/" style="--c:var(--nuc)">
-      <div class="label">Nuclear · updated hourly</div>
-      <div class="big">Ontario Nuclear Tracker</div>
-      <div class="sub">Hourly output for every reactor at Bruce, Darlington and Pickering.</div>
-    </a>
-    <a class="card go" href="/forecast/?kind=wind" style="--c:var(--wind)">
-      <div class="label">Wind · next 2 days</div>
-      <div class="big">Wind forecast</div>
-      <div class="sub">Our model vs IESO's forecast vs what really happened. Make your call.</div>
-    </a>
-    <a class="card go" href="/forecast/?kind=solar" style="--c:var(--sol)">
-      <div class="label">Solar · next 2 days</div>
-      <div class="big">Solar forecast</div>
-      <div class="sub">Same scoreboard, for sunshine.</div>
+  <div class="cards home-tiles">
+    <div class="card">
+      <div class="label">Trackers</div>
+      <div class="big"><a class="plain" href="/trackers/">Energy Trackers</a></div>
+      <div class="sub">Ontario nuclear, solar and wind energy trackers and forecasters.</div>
+      <ul class="trk-links">
+        <li style="--c:var(--nuc)"><a href="/tracker/"><i></i>Nuclear Tracker <span>every reactor, hourly &rsaquo;</span></a></li>
+        <li style="--c:var(--wind)"><a href="/forecast/?kind=wind"><i></i>Wind forecast <span>next 2 days &rsaquo;</span></a></li>
+        <li style="--c:var(--sol)"><a href="/forecast/?kind=solar"><i></i>Solar forecast <span>next 2 days &rsaquo;</span></a></li>
+      </ul>
+    </div>
+    <a class="card go" href="/forecast/" aria-labelledby="now-h">
+      <div class="label">Latest forecast</div>
+      <div class="big" id="now-h">Next hour in Ontario</div>
+      <ul class="now">
+        <li style="--c:var(--nuc)"><i></i>Nuclear <b id="now-nuc">…</b></li>
+        <li style="--c:var(--wind)"><i></i>Wind <b id="now-wind">…</b></li>
+        <li style="--c:var(--sol)"><i></i>Solar <b id="now-sol">…</b></li>
+      </ul>
+      <div class="sub" id="now-note">Wind and solar: my model's forecast. Nuclear: newest IESO hour (it barely changes hour to hour).</div>
     </a>
   </div>
 
   <CallIt />
 
-  <a class="who" href="/companies/" aria-label={`Industry in action: see all ${data.companies.length} companies`}>
+  <section class="who" aria-labelledby="who-h">
     <div class="who-head">
-      <h2>Industry in action</h2>
-      <span class="who-all">See all {data.companies.length} &rsaquo;</span>
+      <h2 id="who-h">Industry in action</h2>
+      <a class="who-all" href="/companies/">See all {data.companies.length} &rsaquo;</a>
     </div>
-    <div class="who-grid">
-      {groups.map((g) => (
-        <div class="who-col" style={`--c:${g.c}`}>
-          <div class="who-type"><i></i>{g.label} <b>{g.list.length}</b></div>
-          <ul>
-            {g.list.slice(0, 2).map((x) => <li>{x.name}</li>)}
-            {g.list.length > 2 && <li class="more">+ {g.list.length - 2} more</li>}
-          </ul>
-        </div>
-      ))}
-    </div>
-    <p class="who-note">Companies in Canada doing checkable work for cleaner power and lower-carbon infrastructure, with one sourced example each. Not a ranking or an endorsement.</p>
-  </a>
+    <ol class="board">
+      {groups.flatMap((g) => g.list).map((x) => {
+        const g = groups.find((g) => g.key === x.type);
+        return (
+          <li style={`--c:${g?.c ?? "var(--off)"}`}>
+            <span class="b-type"><i></i>{g?.label ?? x.type}</span>
+            <a class="b-name" href="/companies/">{x.name}</a>
+            <span class="b-where">{x.where}</span>
+          </li>
+        );
+      })}
+    </ol>
+    <p class="who-note">Companies in Canada doing checkable work for cleaner power and lower-carbon infrastructure. Listed by type, not ranked, and not an endorsement.</p>
+  </section>
 </Base>
 
 <style>
   .home-hero { margin: 0.5rem 0 1.75rem; max-width: 44rem; }
-  .kicker { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--neutral); margin: 0; }
+  .kicker { font-family: var(--head); font-size: 1rem; font-weight: 700; color: var(--neutral); margin: 0; }
   .lede { font-size: 1.1rem; }
   .go { text-decoration: none; color: inherit; }
   .go:hover { border-color: var(--text); border-top-color: var(--c); }
 
-  /* "Industry in action" scoreboard panel */
-  .who { display: block; margin-top: 2rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r);
-         padding: 1rem 1.1rem; text-decoration: none; color: inherit; }
-  .who:hover { border-color: var(--text); }
+  .home-tiles { grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
+  .plain { color: inherit; text-decoration: none; }
+  .plain:hover { text-decoration: underline; }
+  .trk-links { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.35rem; }
+  .trk-links a { display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.6rem; border: 1px solid var(--line); border-left: 4px solid var(--c);
+                 border-radius: 6px; color: var(--text); text-decoration: none; font-family: var(--head); font-weight: 600; }
+  .trk-links a:hover { border-color: var(--text); border-left-color: var(--c); }
+  .trk-links i { display: none; }
+  .trk-links span { margin-left: auto; font-family: var(--font); font-weight: 400; font-size: 0.82rem; color: var(--neutral); }
+  .now { list-style: none; margin: 0.5rem 0 0.4rem; padding: 0; display: grid; gap: 0.15rem; }
+  .now li { display: flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; }
+  .now i { width: 0.6rem; height: 0.6rem; border-radius: 2px; background: var(--c); }
+  .now b { margin-left: auto; font-family: var(--head); font-size: 1.35rem; font-weight: 700; }
+
+  /* "Industry in action": looks like a leaderboard, but rows have no rank numbers */
+  .who { margin-top: 2rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 1rem 1.1rem; }
   .who-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
   .who-head h2 { margin: 0; font-size: 1.2rem; }
-  .who-all { font-family: var(--head); font-weight: 600; font-size: 0.9rem; color: var(--link); white-space: nowrap; }
-  .who:hover .who-all { text-decoration: underline; }
-  .who-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; margin-top: 0.8rem; }
-  .who-col { background: var(--sunk, var(--base)); border-radius: 6px; padding: 0.6rem 0.75rem; border-left: 4px solid var(--c); }
-  .who-type { font-family: var(--head); font-weight: 700; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em;
-              display: flex; align-items: center; gap: 0.4rem; }
-  .who-type i { width: 0.6rem; height: 0.6rem; border-radius: 2px; background: var(--c); }
-  .who-type b { margin-left: auto; font-size: 1.1rem; }
-  .who-col ul { list-style: none; margin: 0.4rem 0 0; padding: 0; font-size: 0.9rem; }
-  .who-col li { padding: 0.1rem 0; }
-  .who-col li.more { color: var(--neutral); font-size: 0.82rem; }
+  .who-all { font-family: var(--head); font-weight: 600; font-size: 0.9rem; white-space: nowrap; }
+  .board { list-style: none; margin: 0.8rem 0 0; padding: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .board li { display: grid; grid-template-columns: 9.5rem 1fr auto; gap: 0.8rem; align-items: center; padding: 0.5rem 0.8rem;
+              border-left: 4px solid var(--c); }
+  .board li:nth-child(odd) { background: var(--sunk); }
+  .b-type { font-family: var(--head); font-weight: 700; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em;
+            display: flex; align-items: center; gap: 0.4rem; color: var(--neutral); }
+  .b-type i { width: 0.55rem; height: 0.55rem; border-radius: 2px; background: var(--c); }
+  .b-name { font-family: var(--head); font-weight: 700; font-size: 1.02rem; color: var(--text); text-decoration: none; }
+  .b-name:hover { text-decoration: underline; }
+  .b-where { font-size: 0.82rem; color: var(--neutral); text-align: right; }
   .who-note { margin: 0.7rem 0 0; font-size: 0.8rem; color: var(--neutral); max-width: none; }
-  @media (max-width: 56rem) { .who-grid { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 30rem) { .who-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 40rem) {
+    .board li { grid-template-columns: 1fr; gap: 0.1rem; }
+    .b-where { text-align: left; }
+  }
 </style>
+
+<script>
+  // "Latest forecast" tile: one number each. Wind and solar = my model's forecast for the next hour.
+  // Nuclear has no forecast, so it shows the newest IESO hour.
+  const fmt = (v: number) => `${Math.round(v).toLocaleString("en-CA")} MW`;
+  fetch("/data/forecaster/latest.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+    if (!d) return;
+    const now = Date.now();
+    for (const [k, id] of [["wind", "now-wind"], ["solar", "now-sol"]]) {
+      const f = d.kinds[k];
+      const i = f.times.findIndex((t: string) => Date.parse(t) >= now);
+      if (i >= 0 && f.ours_mw[i] != null) document.getElementById(id)!.textContent = fmt(f.ours_mw[i]);
+    }
+  }).catch(() => {});
+  fetch("/data/tracker/latest.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+    if (!d) return;
+    let mw = 0; d.units.forEach((u: any) => { mw += u.now_mw || 0; });
+    document.getElementById("now-nuc")!.textContent = fmt(mw);
+  }).catch(() => {});
+</script>

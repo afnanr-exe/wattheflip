@@ -49,23 +49,24 @@
 [data-energy="solar"] { --e: var(--sol);  --e-ink: var(--sol-ink);  --e-tint: var(--sol-tint); --btn-text: #171012; }
 [data-energy="hydro"] { --e: var(--hyd);  --e-ink: var(--hyd-ink);  --e-tint: var(--hyd-tint); }
 
+/* Dark theme: chill night purple (Afnan, Dec 21). Text colours checked for 4.5:1 on --panel. */
 html[data-theme="dark"] {
-  --base: #171012;
-  --panel: #211819;
-  --sunk: #2b2021;
-  --line: #3a2d2f;
-  --text: #ede6d6;
-  --neutral: #a89f91;
-  --off: #6b6257;
+  --base: #15121f;
+  --panel: #1d1930;
+  --sunk: #26213d;
+  --line: #372f55;
+  --text: #ece8f6;
+  --neutral: #aaa3c4;
+  --off: #6c6590;
   --warn: #e08a4f;
   --warn-tint: #3a2419;
-  --nuc: #3e9a4c;  --nuc-ink: #5fb36b;  --nuc-tint: #1e3322;
-  --wind: #3d8fd1; --wind-ink: #6faee0; --wind-tint: #1a2c3d;
-  --sol: #e3b23c;  --sol-ink: #e3b23c;  --sol-tint: #3a2f17;
-  --hyd: #6f7fd6;  --hyd-ink: #9aa6e8;  --hyd-tint: #23284a;
-  --inf: #c98a60;  --inf-ink: #dca27c;  --inf-tint: #36261c;
-  --btn-text: #171012;
-  --c-ieso: #a89f91; --c-actual: #ede6d6; --c-base: #6b6257;
+  --nuc: #3e9a4c;  --nuc-ink: #62b86e;  --nuc-tint: #1d2f2a;
+  --wind: #3d8fd1; --wind-ink: #74b2e3; --wind-tint: #1b2a44;
+  --sol: #e3b23c;  --sol-ink: #e3b23c;  --sol-tint: #362c25;
+  --hyd: #6f7fd6;  --hyd-ink: #9aa6e8;  --hyd-tint: #252a52;
+  --inf: #c98a60;  --inf-ink: #dca27c;  --inf-tint: #33252a;
+  --btn-text: #15121f;
+  --c-ieso: #aaa3c4; --c-actual: #ece8f6; --c-base: #6c6590;
   color-scheme: dark;
 }
 
@@ -94,7 +95,7 @@ code { font-family: ui-monospace, monospace; background: var(--sunk); padding: 0
                   font: 600 0.5rem/1 var(--font); color: var(--neutral); }
 .wordmark .word { font-family: var(--head); font-size: 1.45rem; line-height: 1; letter-spacing: -0.01em; }
 .wordmark .word b { font-family: "Outfit", var(--head); font-weight: 800; }
-.wordmark .word span { font-family: "Raleway", var(--head); font-weight: 300; }
+.wordmark .word span { font-family: "Raleway", var(--head); font-weight: 600; }
 /* The logo's TT replaces the letters TT in WATT. Its top lines up with the capitals,
    and the little mouth hangs below the baseline. */
 .wordmark .tt { display: inline-block; height: 1.49em; width: 1.83em; vertical-align: -0.79em; margin: 0 0.02em 0 0.01em; }
@@ -117,9 +118,6 @@ html[data-theme="dark"] .wordmark .tt .teeth { fill: #fff; }
 .live .item { display: inline-flex; gap: 0.4rem; align-items: baseline; color: var(--neutral); }
 .live .item b { font-family: var(--head); font-weight: 700; color: var(--text); font-size: 0.95rem; }
 .live .item i { width: 0.55rem; height: 0.55rem; border-radius: 2px; background: var(--c); display: inline-block; align-self: center; }
-.stale { margin: 0; width: 100%; box-sizing: border-box; padding: 0.55rem 1rem; text-align: center; font-size: 0.85rem; background: var(--warn-tint); color: var(--warn);
-         border-bottom: 1px solid var(--warn); }
-.stale[hidden] { display: none; }
 .live .pulse { color: var(--neutral); margin-left: auto; font-size: 0.75rem; }
 
 footer.site { border-top: 1px solid var(--line); color: var(--neutral); font-size: 0.8rem; background: var(--panel); }
@@ -188,5 +186,6 @@ summary { cursor: pointer; }
 @media (max-width: 34rem) {
   html { font-size: 16px; }
   .wordmark .word { font-size: 1.25rem; }
-  .live .pulse, .live .item.soon { display: none; }
+  .live .item.soon { display: none; }
+  .live .pulse { margin-left: 0; width: 100%; }
 }

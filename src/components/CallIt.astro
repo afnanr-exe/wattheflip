@@ -2,19 +2,20 @@
 // "Call it" on the home page: the same no-money poll as the forecaster page.
 // Art slots: drop Afnan's drawings in public/art/ with these names and they appear.
 // Until then the card shows text only (no grey boxes).
-//   public/art/callit_ours_winning.png   (our model is ahead)
+//   public/art/callit_ours_winning.png   (my model is ahead)
 //   public/art/callit_ieso_winning.png   (IESO is ahead)
 ---
 <section class="callit card" aria-labelledby="callit-h">
-  <div class="label">Call it · today's match</div>
-  <h2 id="callit-h">Who will guess better: our model or the IESO?</h2>
-  <p class="muted">Every day our model and the IESO (the organisation that runs Ontario's grid) each guess how much power wind and solar farms will make. Pick who you think will be closer to what really happens.</p>
+  <div class="label">Today's match</div>
+  <h2 id="callit-h">Call it today: My model vs IESO</h2>
+  <p>Place your hope in who you think can guess how much wind and solar energy better.</p>
+  <p class="muted"><small>Basically, every day my model and the IESO (the organisation that runs Ontario's grid) each guess how much power wind and solar farms will make. The closer guess wins.</small></p>
   <div class="ci-row">
     <div class="ci-side" data-side="ours">
-      <img class="ci-art" data-art="ours" src="/art/callit_ours_winning.png" alt="Our model is winning" hidden />
-      <div class="label">Our model</div>
+      <img class="ci-art" data-art="ours" src="/art/callit_ours_winning.png" alt="My model is winning" hidden />
+      <div class="label">My model</div>
       <div class="big" data-miss="ours">waiting</div>
-      <button class="btn" data-ci-pick="ours" aria-pressed="false">Pick our model</button>
+      <button class="btn" data-ci-pick="ours" aria-pressed="false">Pick my model</button>
     </div>
     <div class="ci-vs" aria-hidden="true">vs</div>
     <div class="ci-side" data-side="ieso">
@@ -68,8 +69,8 @@
     }
     const st = document.getElementById("ci-status")!;
     const hrs = match?.wind?.hours_scored ?? 0;
-    const lead = match?.leader === "ours" ? "Our model is ahead" : match?.leader === "ieso" ? "The IESO is ahead" : match?.leader === "tie" ? "It's a tie" : "No score yet";
-    const you = mine ? ` You picked ${mine === "ours" ? "our model" : "the IESO"}.` : " Make your pick.";
+    const lead = match?.leader === "ours" ? "My model is ahead" : match?.leader === "ieso" ? "The IESO is ahead" : match?.leader === "tie" ? "It's a tie" : "No score yet";
+    const you = mine ? ` You picked ${mine === "ours" ? "my model" : "the IESO"}.` : " Make your pick.";
     st.textContent = match ? `${lead} after ${hrs} of 48 hours.${you}` : `Today's match starts with the next morning forecast.${you}`;
   }
 
