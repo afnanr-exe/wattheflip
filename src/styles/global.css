@@ -93,8 +93,8 @@ code { font-family: ui-monospace, monospace; background: var(--sunk); padding: 0
 .wordmark .mark { width: 30px; height: 30px; border: 2px dashed var(--off); border-radius: 6px; display: grid; place-items: center;
                   font: 600 0.5rem/1 var(--font); color: var(--neutral); }
 .wordmark .word { font-family: var(--head); font-size: 1.45rem; line-height: 1; letter-spacing: -0.01em; }
-.wordmark .word b { font-weight: 800; }
-.wordmark .word span { font-weight: 400; }
+.wordmark .word b { font-family: "Outfit", var(--head); font-weight: 800; }
+.wordmark .word span { font-family: "Raleway", var(--head); font-weight: 300; }
 /* The logo's TT replaces the letters TT in WATT. Its top lines up with the capitals,
    and the little mouth hangs below the baseline. 23 of its 39 rows sit above the baseline. */
 .wordmark .tt { display: inline-block; height: 1.19em; width: 1.65em; vertical-align: -0.49em; margin: 0 0.02em 0 0.01em; }
