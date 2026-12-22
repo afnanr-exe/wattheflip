@@ -24,6 +24,11 @@ const groups = [
 ---
 <Base title="Wat the flip is Ontario power all about?!" description="No more wondering where you get your power from when you flip a switch. Live Ontario power data and 2-day wind and solar forecasts, in plain English." wide>
   <section class="hero">
+    <!-- Afnan's own photo at full camera resolution, cropped, with its location data removed. Light mode shows it untouched. Dark mode (Afnan's call) darkens it and adds real stars in their true places (src/data/stars.svg, made by tools/stars/make_stars.py). -->
+    <div class="sky">
+      <img class="hero-pic" src="/photos/clouds-2600.webp" srcset="/photos/clouds-1600.webp 1600w, /photos/clouds-2600.webp 2600w, /photos/clouds-4000.webp 4000w" sizes="(max-width: 52rem) 130rem, max(100vw, 95rem)" width="4000" height="1880" alt="Tall white clouds in a blue sky above green treetops" fetchpriority="high" />
+      <div class="stars" aria-hidden="true" set:html={stars} />
+    </div>
     <div class="wrap hero-in">
       <div class="hero-say">
         <h1>Wat the flip is Ontario power all about?! <span>No more wondering where you get your power from when you flip a switch.</span></h1>
@@ -42,11 +47,6 @@ const groups = [
         </ul>
         <p class="now-note">Hour ending {asOf}, Toronto time. Source: IESO. MW means megawatts, basically how much power is flowing.</p>
       </div>
-    </div>
-    <!-- Afnan's own photo at full camera resolution, cropped, with its location data removed. Light mode shows it untouched. Dark mode (Afnan's call) darkens it and adds real stars in their true places (src/data/stars.svg, made by tools/stars/make_stars.py). -->
-    <div class="sky">
-      <img class="hero-pic" src="/photos/clouds-2600.webp" srcset="/photos/clouds-1600.webp 1600w, /photos/clouds-2600.webp 2600w, /photos/clouds-4000.webp 4000w" sizes="max(100vw, 50rem)" width="4000" height="1200" alt="Tall white clouds in a blue sky above green treetops" fetchpriority="high" />
-      <div class="stars" aria-hidden="true" set:html={stars} />
     </div>
   </section>
 
@@ -89,8 +89,10 @@ const groups = [
   .lede { font-size: 1.1rem; margin: 0.4rem 0 1.5rem; color: var(--neutral); max-width: none; }
   .fine { font-size: 0.8rem; color: var(--neutral); margin: 1rem 0 0; max-width: none; }
 
-  /* Hero: words on the plain page, then the photo. Light mode: exactly as it was taken. */
-  .sky { position: relative; height: clamp(15rem, 30vw, 34rem); overflow: hidden; }
+  /* Hero: the words and the live card sit on the sky. Light mode: the photo exactly as it was taken. */
+  .hero { position: relative; }
+  .sky { position: absolute; inset: 0; overflow: hidden; background: #6d9ad8; }
+  :global(html[data-theme="dark"]) .sky { background: #1d2238; }
   .hero-pic { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
   .hero-pic { transition: filter 1s; }
   .sky::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(#0c0b24 0, #1a1a4a 85%); opacity: 0; transition: opacity 1s; }
@@ -114,13 +116,16 @@ const groups = [
   .bigmark :global(.jaw) { animation: pop-out 0.5s cubic-bezier(0.3, 1.8, 0.5, 1) 1.25s backwards; }
   @media (max-width: 34rem) { :global(html[data-text]) .bigmark { width: 4rem; } }
   @media (min-width: 1640px) {
-    .hero-in { position: relative; }
-    :global(html:not([data-text])) .bigmark { position: absolute; right: calc(100% + 1rem); top: 50%; translate: 0 -50%; width: min(13rem, calc((100vw - 72rem) / 2 - 3rem)); }
+    :global(html:not([data-text])) .bigmark { position: absolute; right: calc(100% + 1rem); top: calc((100% - var(--clouds) + 3.2rem) / 2); translate: 0 -50%; width: min(13rem, calc((100vw - 72rem) / 2 - 3rem)); }
   }
-  .hero-in { display: grid; grid-template-columns: 1.25fr 1fr; gap: 3rem; align-items: center; padding-top: 3.2rem; padding-bottom: 3rem; }
+  .hero-in { position: relative; z-index: 3; display: grid; grid-template-columns: 1.25fr 1fr; gap: 3rem; align-items: center; padding-top: 3.2rem; --clouds: clamp(9rem, 15vw, 24rem); padding-bottom: var(--clouds); /* room for the clouds */ }
   .hero h1 { font-size: clamp(2.3rem, 5.4vw, 3.9rem); font-weight: 800; line-height: 1.02; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
   .hero h1 span { display: block; font-size: clamp(1.15rem, 2vw, 1.45rem); font-weight: 400; line-height: 1.35; letter-spacing: 0; margin-top: 1.1rem; color: var(--neutral); max-width: 28em; }
   .flip { display: flex; align-items: center; gap: 1rem; margin-top: 1.75rem; font-family: var(--head); font-weight: 600; color: var(--neutral); }
+  /* Grey text is too faint on a blue sky, so by day the small text is full ink. */
+  :global(html:not([data-theme="dark"])) .hero h1 span { color: var(--text); }
+  :global(html:not([data-theme="dark"])) .flip { color: var(--text); }
+  :global(html[data-contrast="high"]:not([data-theme="dark"])) .hero-say { background: var(--base); border-radius: 16px; padding: 1.5rem; }
   .flip p { margin: 0; }
   .flip b { color: var(--text); white-space: nowrap; }
   /* a wall switch: it turns the whole site light or dark */
@@ -145,7 +150,10 @@ const groups = [
   .now li b { margin-left: auto; font-family: var(--head); font-size: 1.15rem; }
   .now .now-note { font-size: 0.78rem; color: var(--neutral); margin-top: 1rem; }
 
-  @media (max-width: 52rem) { .hero-in { grid-template-columns: 1fr; gap: 2rem; padding-top: 2rem; padding-bottom: 2rem; } .band { padding-top: 2.5rem; } }
+  @media (max-width: 52rem) { .hero-in { grid-template-columns: 1fr; gap: 2rem; padding-top: 2rem; padding-bottom: 11rem; }
+    .hero-pic, .stars { left: -364px; width: calc(100% + 364px); max-width: none; }   /* phones: slide the tall cloud into view */
+    :global(html[data-text]) .now ul { grid-template-columns: 1fr; }
+    .band { padding-top: 2.5rem; } }
 
   /* "Industry in action": looks like a leaderboard, but rows have no rank numbers */
   .who { margin-top: 2rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 1rem 1.1rem; }
