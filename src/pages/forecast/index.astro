@@ -12,40 +12,58 @@ import Base from "../../layouts/Base.astro";
   </div>
 
 
-  <h2 id="chart-title">Wind forecast</h2>
-  <ul class="key" aria-label="What the lines mean">
-    <li><span class="sw actual"></span><strong>Actual</strong>: what the farms really made. This is the referee.</li>
-    <li><span class="sw ours"></span><strong>Our forecast</strong>: our model's guess.</li>
-    <li><span class="sw ieso"></span><strong>IESO forecast</strong>: the official guess from the IESO, the organisation that runs Ontario's power grid.</li>
-      </ul>
-  <div class="chart-box"><div id="chart" style="width:100%"></div></div>
-  <p class="muted">Plain part: hours that already happened, with what earlier forecasts said about them. Shaded part: the new forecast for what comes next. MW = megawatts, basically how much power is flowing.</p>
-  <p class="muted" id="stamp">Loading forecast...</p>
+  <div class="one">
+    <div class="views" role="group" aria-label="Choose a chart">
+      <button class="btn" data-chart="next" aria-pressed="true">Next 2 days</button>
+      <button class="btn" data-chart="past" aria-pressed="false">Forecast vs real</button>
+      <button class="btn" data-chart="miss" aria-pressed="false">Past year's misses</button>
+    </div>
+
+    <div data-panel="next">
+      <h2 id="chart-title">Wind forecast</h2>
+      <div class="chart-box"><div id="chart" style="width:100%"></div></div>
+      <p class="muted">The shaded part is the new forecast. The plain part already happened. MW = megawatts, basically how much power is flowing.</p>
+      <details>
+        <summary>Show this chart as a table</summary>
+        <div class="table-wrap"><table id="chart-table"></table></div>
+      </details>
+    </div>
+
+    <div data-panel="past" hidden>
+      <h2 id="bt-title">Our forecast vs Actual, hour by hour</h2>
+      <div class="tabs" role="group" aria-label="Time range">
+        <button class="btn" data-range="7" aria-pressed="false">Week</button>
+        <button class="btn" data-range="30" aria-pressed="true">Month</button>
+        <button class="btn" data-range="365" aria-pressed="false">Year</button>
+      </div>
+      <div class="chart-box"><div id="bt-chart" style="width:100%"></div></div>
+      <p class="muted">A fair test: for each month, the model learned only from earlier data, then predicted that month blind.</p>
+    </div>
+
+    <div data-panel="miss" hidden>
+      <h2 id="daily-title">Daily miss over the past year</h2>
+      <div class="chart-box"><div id="daily-chart" style="width:100%"></div></div>
+      <p class="muted">Each point is one day's average miss (7 day average, to smooth the noise). Lower is better. The IESO line covers only the last month, because the IESO deletes older forecasts.</p>
+    </div>
+
+    <ul class="key" aria-label="What the lines mean">
+      <li><span class="sw actual"></span><strong>Actual</strong>: what the farms really made. This is the referee.</li>
+      <li><span class="sw ours"></span><strong>Our forecast</strong>: our model's guess.</li>
+      <li><span class="sw ieso"></span><strong>IESO forecast</strong>: the official guess from the IESO, the organization that runs Ontario's power grid.</li>
+      <li><span class="sw base"></span><strong>Lazy guess</strong>: "same as this hour yesterday". Any real forecast should beat it.</li>
+    </ul>
+    <p class="muted" id="stamp">Loading forecast...</p>
+  </div>
   <div class="cards" id="stats" aria-live="polite"></div>
-  <details>
-    <summary>Show this chart as a table</summary>
-    <div class="table-wrap"><table id="chart-table"></table></div>
-  </details>
 
   <h2 id="acc-title">How accurate is it?</h2>
-  <p class="muted" id="acc-explain"></p>
   <p class="muted">"Miss" = the average gap between a guess and Actual, as a percent of the farms' full capacity. Lower is better.</p>
   <div class="cards" id="acc" aria-live="polite"></div>
-  <p class="muted" id="acc-note"></p>
-
-  <p class="muted"><span class="sw base"></span> <strong>Lazy guess</strong> = "same as this hour yesterday". Any real forecast should beat it.</p>
-  <h3 id="daily-title">Daily miss over the past year</h3>
-  <p class="muted">Each point is one day's average miss (7 day average, to smooth the noise). The IESO line covers only the last month, because the IESO deletes older forecasts.</p>
-  <div class="chart-box"><div id="daily-chart" style="width:100%"></div></div>
-
-  <h3 id="bt-title">Our forecast vs Actual, hour by hour</h3>
-  <p class="muted">A fair test: for each month, the model learned only from earlier data, then predicted that month blind. Pick a time range.</p>
-  <div class="tabs" role="group" aria-label="Time range">
-    <button class="btn" data-range="7" aria-pressed="false">Week</button>
-    <button class="btn" data-range="30" aria-pressed="true">Month</button>
-    <button class="btn" data-range="365" aria-pressed="false">Year</button>
-  </div>
-  <div class="chart-box"><div id="bt-chart" style="width:100%"></div></div>
+  <details>
+    <summary>How we test it</summary>
+    <p class="muted" id="acc-explain"></p>
+    <p class="muted" id="acc-note"></p>
+  </details>
 
   <h2>Call it</h2>
   <p>Who will be closer to Actual over these 2 days: our model, or the IESO? Pick one. The score updates every hour.</p>
@@ -72,7 +90,8 @@ import Base from "../../layouts/Base.astro";
     <div class="table-wrap"><table id="matches-table"></table></div>
   </details>
 
-  <h2>How the forecast works</h2>
+  <details>
+    <summary><strong>How the forecast works</strong></summary>
   <ol>
     <li><strong>Weather in.</strong> Canada's GEM weather model forecast (through Open-Meteo) for 12 wind regions and 4 solar regions across Ontario.</li>
     <li><strong>Physics first.</strong> Wind speed goes through a turbine power curve. Basically: no power in light wind, power grows fast as wind picks up, then levels off at full power, and turbines stop in storms. Cold, dense air pushes harder, so we adjust for air density. We also flag icing weather (near freezing and very damp), which can ice up blades. Solar is set to zero when the sun is down.</li>
@@ -80,8 +99,10 @@ import Base from "../../layouts/Base.astro";
     <li><strong>Keep score.</strong> Every forecast is saved and scored against real IESO data. If the last 14 days get clearly worse than the test, the models retrain.</li>
   </ol>
   <div class="card" id="model-card"></div>
+  </details>
 
-  <h2>Limits and methods</h2>
+  <details>
+    <summary><strong>Limits and methods</strong></summary>
   <ul>
     <li><strong>Grid-connected farms only.</strong> Rooftop and other small "embedded" solar on local wires is not included.</li>
     <li><strong>Curtailment.</strong> Sometimes the IESO tells wind farms to turn down when there is too much power. Actual then drops below what the wind allowed. We do not model this yet, so those hours count as misses.</li>
@@ -90,6 +111,7 @@ import Base from "../../layouts/Base.astro";
     <li><strong>Times</strong> are shown in Toronto local time. IESO reports in Eastern Standard Time all year.</li>
     <li><strong>Weather regions</strong> are approximate region centres, not exact farm sites.</li>
   </ul>
+  </details>
   <p class="muted">Sources: <a href="https://reports-public.ieso.ca/public/GenOutputCapability/">IESO Generator Output and Capability</a>, <a href="https://reports-public.ieso.ca/public/VGForecastSummary/">IESO Variable Generation Forecast Summary</a>, <a href="https://open-meteo.com/en/docs">Open-Meteo Forecast API</a> and <a href="https://open-meteo.com/en/docs/historical-forecast-api">Historical Forecast API</a>. Code: <a href="https://github.com/afnanr-exe/wattheflip">github.com/afnanr-exe/wattheflip</a>.</p>
 </Base>
 
@@ -112,7 +134,11 @@ import Base from "../../layouts/Base.astro";
   .chart-box::after { content: "Tap a line's name to hide or show it."; display: block; font-size: .78rem; color: var(--neutral); text-align: center; padding: .1rem 0 .4rem; }
   .chart-box :global(.u-legend .u-marker) { width: 14px; height: 4px; border-width: 0 !important; }
   @media (max-width: 600px) { .chart-box { padding: .5rem .25rem 0; margin-left: -.5rem; margin-right: -.5rem; } }
-  details > summary { cursor: pointer; margin: 1rem 0; }
+  details > summary { cursor: pointer; margin: .4rem 0; }
+  .views { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.25rem 0 0; }
+  .one h2 { margin: 1rem 0 .25rem; }
+  .one .chart-box :global(.u-wrap) { animation: reveal .8s ease-out both; }
+  @keyframes reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 </style>
 
 <script>

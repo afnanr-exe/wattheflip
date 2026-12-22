@@ -11,8 +11,9 @@ import "@fontsource/atkinson-hyperlegible/700.css";
 import "../styles/global.css";
 import LogoTT from "../components/LogoTT.astro";
 
-interface Props { title: string; description: string; current?: string; energy?: "nuclear" | "wind" | "solar" | "hydro" }
-const { title, description, current, energy } = Astro.props;
+interface Props { title: string; description: string; current?: string; energy?: "nuclear" | "wind" | "solar" | "hydro"; wide?: boolean }
+const { title, description, current, energy, wide } = Astro.props;
+// wide = full-width page with its own live numbers (home), so the small live strip is left out.
 // Main tabs (Afnan, Dec 21). The tracker and forecast pages light up "Trackers" and "Tools".
 const tabs = [
   { href: "/trackers/", label: "Trackers", keys: ["trackers", "tracker"] },
@@ -53,15 +54,15 @@ const isCur = (t: { keys: string[] }) => (current && t.keys.includes(current) ? 
         : <span class="tab soon" title="Coming soon">{t.label}</span>)}
     </nav>
   </header>
-  <div class="live" aria-label="Live numbers">
+  {!wide && <div class="live" aria-label="Live numbers">
     <div>
       <span class="item" style="--c:var(--nuc)"><i></i>Nuclear <b id="live-nuc">…</b></span>
       <span class="item" style="--c:var(--wind)"><i></i>Wind <b id="live-wind">…</b></span>
       <span class="item" style="--c:var(--sol)"><i></i>Solar <b id="live-sol">…</b></span>
       <span class="pulse" id="live-when"></span>
     </div>
-  </div>
-  <main id="main"><slot /></main>
+  </div>}
+  <main id="main" class={wide ? "wide" : undefined}><slot /></main>
   <footer class="site">
     <div>
       <p>Unofficial educational project by Afnan Rahman. Not affiliated with, or endorsed by, the IESO, Ontario Power Generation, Bruce Power or the CNSC.</p>
@@ -70,6 +71,7 @@ const isCur = (t: { keys: string[] }) => (current && t.keys.includes(current) ? 
     </div>
   </footer>
   <script is:inline>
+    if (document.querySelector(".live")) {
     // Live strip: newest hour from the tracker's JSON (same file the tracker page uses).
     fetch("/data/tracker/latest.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
       if (!d) return;
@@ -78,15 +80,15 @@ const isCur = (t: { keys: string[] }) => (current && t.keys.includes(current) ? 
       document.getElementById("live-nuc").textContent = Math.round(now).toLocaleString("en-CA") + " MW" + (last ? " · " + Math.round(now / last * 100) + "% of Ontario" : "");
       document.getElementById("live-when").textContent = "Last updated " + new Date(d.last_hour_end_utc).toLocaleString("en-CA", { timeZone: "America/Toronto", hour: "numeric", minute: "2-digit" }) + " Toronto time (IESO)";
     }).catch(function () {});
-    // Wind and solar: newest real hour from the forecaster's JSON (grid-connected farms).
-    fetch("/data/forecaster/latest.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+    // Wind and solar: the same hour, from the all-fuels JSON.
+    fetch("/data/tracker/mix.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
       if (!d) return;
       [["wind", "live-wind"], ["solar", "live-sol"]].forEach(function (p) {
-        var k = d.kinds[p[0]], v = null;
-        for (var i = k.actual_mw.length - 1; i >= 0; i--) { if (k.actual_mw[i] != null) { v = k.actual_mw[i]; break; } }
+        var a = d.mw[p[0]], v = a[a.length - 1];
         if (v != null) document.getElementById(p[1]).textContent = Math.round(v).toLocaleString("en-CA") + " MW";
       });
     }).catch(function () {});
+    }
     (function () {
       var b = document.getElementById("theme"), root = document.documentElement;
       function sync() { var d = root.dataset.theme === "dark"; b.setAttribute("aria-pressed", String(d)); b.textContent = d ? "Light mode" : "Dark mode"; }

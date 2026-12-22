@@ -14,8 +14,6 @@ function readColours() {
     grid: v("--c-base") + "66", axis: v("--neutral"), ok: v("--ok"),
   });
 }
-applyKind();
-readColours();
 addEventListener("themechange", () => { readColours(); if (latest) { render(); renderPoll(); } });
 const NAMES: Record<string, string> = {
   ours: "Our forecast", ieso: "IESO forecast", persistence: "Lazy guess",
@@ -25,6 +23,7 @@ const NAMES: Record<string, string> = {
 let latest: any = null;
 const backtests: Record<string, any> = {};
 let range = 30;
+let chartView: "next" | "past" | "miss" = "next";
 let board: any = null;
 let kind: Kind = new URLSearchParams(location.search).get("kind") === "solar" ? "solar" : "wind";
 
@@ -37,6 +36,9 @@ function applyKind() {
   });
   document.querySelectorAll("[data-kind]").forEach((x) => x.setAttribute("aria-pressed", String((x as HTMLElement).dataset.kind === kind)));
 }
+// After `kind` is set: running this earlier left the page green with neither button pressed.
+applyKind();
+readColours();
 let charts: uPlot[] = [];
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -96,10 +98,11 @@ function render() {
   charts = [];
   const k = latest.kinds[kind];
   renderAccuracy(backtests[kind]);
-  renderDaily(backtests[kind]);
-  renderBacktest(backtests[kind]);
+  // Only the chosen chart is drawn: a hidden one has no width to draw into.
+  if (chartView === "miss") renderDaily(backtests[kind]);
+  else if (chartView === "past") renderBacktest(backtests[kind]);
+  else renderMainChart(k);
   renderStats(k);
-  renderMainChart(k);
   renderScore();
   renderMatches();
   renderModelCard(k);
@@ -177,7 +180,7 @@ function localSplits(_u: uPlot, _ax: number, min: number, max: number) {
 }
 
 function axes(yLabel: string): uPlot.Axis[] {
-  const base = { stroke: C.axis, grid: { stroke: C.grid, width: 1 }, ticks: { stroke: C.grid, width: 1 }, font: "12px Space Mono" };
+  const base = { stroke: C.axis, grid: { stroke: C.grid, width: 1 }, ticks: { stroke: C.grid, width: 1 }, font: "12px Digits, 'Atkinson Hyperlegible', sans-serif" };
   return [
     { ...base, splits: localSplits, values: (_u, ts) => ts.map(xLabel) },
     { ...base, size: narrow() ? 44 : 56, space: 28, values: (_u, vs) => vs.map((v) => v.toLocaleString("en-CA")) },
@@ -226,7 +229,7 @@ function renderMainChart(k: any) {
         ctx.save();
         ctx.fillStyle = C.grid; ctx.globalAlpha = 0.35;
         ctx.fillRect(fx, u.bbox.top, u.bbox.left + u.bbox.width - fx, u.bbox.height);
-        ctx.globalAlpha = 1; ctx.fillStyle = C.axis; ctx.font = `${12 * dpr}px Space Mono`;
+        ctx.globalAlpha = 1; ctx.fillStyle = C.axis; ctx.font = `${12 * dpr}px 'Atkinson Hyperlegible', sans-serif`;
         ctx.textAlign = "right"; ctx.fillText("happened  ", fx, u.bbox.top + 14 * dpr);
         ctx.textAlign = "left"; ctx.fillText("  forecast", fx, u.bbox.top + 14 * dpr);
         ctx.restore();
@@ -303,8 +306,8 @@ function renderScore() {
     width: width("lead-chart"), height: 260,
     scales: { x: { time: false }, y: { range: (_u, _lo, hi) => [0, Math.max(hi * 1.1, 1)] } },
     axes: [
-      { stroke: C.axis, grid: { stroke: C.grid }, ticks: { stroke: C.grid }, font: "12px Space Mono", label: "Forecast hour", labelFont: "12px Space Mono", incrs: [1, 3, 6, 12], space: 40, values: (_u, vs) => vs.map((v) => String(v)) },
-      { stroke: C.axis, grid: { stroke: C.grid }, ticks: { stroke: C.grid }, font: "12px Space Mono", label: "MAE, % of capacity", labelFont: "12px Space Mono", size: 60 },
+      { stroke: C.axis, grid: { stroke: C.grid }, ticks: { stroke: C.grid }, font: "12px Digits, 'Atkinson Hyperlegible', sans-serif", label: "Forecast hour", labelFont: "12px Digits, 'Atkinson Hyperlegible', sans-serif", incrs: [1, 3, 6, 12], space: 40, values: (_u, vs) => vs.map((v) => String(v)) },
+      { stroke: C.axis, grid: { stroke: C.grid }, ticks: { stroke: C.grid }, font: "12px Digits, 'Atkinson Hyperlegible', sans-serif", label: "MAE, % of capacity", labelFont: "12px Digits, 'Atkinson Hyperlegible', sans-serif", size: 60 },
     ],
     series: [
       { label: "Hour" },
@@ -413,6 +416,14 @@ document.querySelectorAll<HTMLButtonElement>("[data-kind]").forEach((b) =>
     applyKind();
     readColours();
     if (latest) loadBacktest().then(render);
+  }));
+
+document.querySelectorAll<HTMLButtonElement>("[data-chart]").forEach((b) =>
+  b.addEventListener("click", () => {
+    chartView = b.dataset.chart as typeof chartView;
+    document.querySelectorAll("[data-chart]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    document.querySelectorAll<HTMLElement>("[data-panel]").forEach((p) => { p.hidden = p.dataset.panel !== chartView; });
+    if (latest) render();
   }));
 
 document.querySelectorAll<HTMLButtonElement>("[data-range]").forEach((b) =>
@@ -529,7 +540,7 @@ function rolling(a: (number | null)[], n = 7) {
 }
 
 function dateAxes(yLabel: string, yFmt: (v: number) => string): uPlot.Axis[] {
-  const base = { stroke: C.axis, grid: { stroke: C.grid, width: 1 }, ticks: { stroke: C.grid, width: 1 }, font: "12px Space Mono" };
+  const base = { stroke: C.axis, grid: { stroke: C.grid, width: 1 }, ticks: { stroke: C.grid, width: 1 }, font: "12px Digits, 'Atkinson Hyperlegible', sans-serif" };
   return [
     { ...base, space: 60, values: (_u, ts) => ts.map((t) => new Date(t * 1000).toLocaleDateString("en-CA", { timeZone: TZ, month: "short", day: "numeric" })) },
     { ...base, size: narrow() ? 44 : 56, space: 28, values: (_u, vs) => vs.map(yFmt) },

@@ -1,7 +1,19 @@
 ---
 import CallIt from "../components/CallIt.astro";
 import Base from "../layouts/Base.astro";
+import FuelIcon from "../components/FuelIcon.astro";
+import PowerChart from "../components/PowerChart.astro";
 import data from "../data/companies.json";
+import { fuels, other } from "../data/fuels";
+import mix from "../../data/tracker/mix.json";
+// The site is rebuilt every hour after the data update, so these numbers are baked in (no loading flicker).
+const last = mix.times.length - 1;
+const now = [...fuels, other].map((f) => ({ ...f, mw: (mix.mw as Record<string, (number | null)[]>)[f.key][last] ?? 0 }));
+const total = now.reduce((s, f) => s + f.mw, 0);
+const pc = (v: number) => (v > 0 && v < 0.01 ? "<1%" : `${Math.round(v * 100)}%`);
+const share = mix.year.share as Record<string, number>;
+const month = (m: string) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString("en-CA", { month: "long", year: "numeric" });
+const asOf = new Date(mix.last_hour_end_utc).toLocaleString("en-CA", { timeZone: "America/Toronto", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 // Industry in action: every company as a leaderboard-style row, grouped by type, with no rank numbers.
 const groups = [
   { key: "nuclear", label: "Nuclear", c: "var(--nuc)" },
@@ -10,39 +22,50 @@ const groups = [
   { key: "infra", label: "Infrastructure", c: "var(--inf)" },
 ].map((g) => ({ ...g, list: data.companies.filter((x) => x.type === g.key) }));
 ---
-<Base title="Ontario energy hub" description="The unofficial hub of energy info for Ontario: free nuclear, wind and solar trackers, forecasters, and a bit of fun.">
-  <section class="home-hero">
-    <div>
-      <p class="kicker">Wat the flip is Ontario power all about?!</p>
-      <h1>Welcome to Ontario's unofficial energy hub</h1>
-      <p class="lede">Ever wonder where your power comes from when you flip a switch?</p>
-      <p class="tag">Free, forecasters, and fun.</p>
+<Base title="Wat the flip is Ontario power all about?!" description="No more wondering where you get your power from when you flip a switch. Live Ontario power data and 2-day wind and solar forecasts, in plain English." wide>
+  <section class="hero">
+    <div class="wrap hero-in">
+      <div class="hero-say">
+        <h1>Wat the flip is Ontario power all about?! <span>No more wondering where you get your power from when you flip a switch.</span></h1>
+        <div class="flip">
+          <button class="switch" id="switch" type="button" role="switch" aria-checked="true" aria-label="Lights"><i></i></button>
+          <span id="switch-say">Go on, flip it.</span>
+        </div>
+      </div>
+      <div class="now">
+        <p class="now-top">Ontario is making</p>
+        <p class="now-num"><b data-count={total}>{total.toLocaleString("en-CA")}</b> MW</p>
+        <div class="mixbar" aria-hidden="true">{now.filter((f) => f.mw > 0).map((f) => <i style={`--c:${f.c};flex-grow:${f.mw}`}></i>)}</div>
+        <ul>
+          {now.map((f) => <li style={`--c:${f.c}`}><i></i>{f.label}<b>{pc(f.mw / total)}</b></li>)}
+        </ul>
+        <p class="now-note">Hour ending {asOf}, Toronto time. Source: IESO. MW means megawatts, basically how much power is flowing.</p>
+      </div>
     </div>
   </section>
 
-  <div class="cards home-tiles">
-    <div class="card">
-      <div class="label">Trackers</div>
-      <div class="big"><a class="plain" href="/trackers/">Energy Trackers</a></div>
-      <div class="sub">Ontario nuclear, solar and wind energy trackers and forecasters.</div>
-      <ul class="trk-links">
-        <li style="--c:var(--nuc)"><a href="/tracker/"><i></i>Nuclear Tracker <span>every reactor, hourly &rsaquo;</span></a></li>
-        <li style="--c:var(--wind)"><a href="/forecast/?kind=wind"><i></i>Wind forecast <span>next 2 days &rsaquo;</span></a></li>
-        <li style="--c:var(--sol)"><a href="/forecast/?kind=solar"><i></i>Solar forecast <span>next 2 days &rsaquo;</span></a></li>
-      </ul>
-    </div>
-    <a class="card go" href="/forecast/" aria-labelledby="now-h">
-      <div class="label">Latest forecast</div>
-      <div class="big" id="now-h">Next hour in Ontario</div>
-      <ul class="now">
-        <li style="--c:var(--nuc)"><i></i>Nuclear <b id="now-nuc">…</b></li>
-        <li style="--c:var(--wind)"><i></i>Wind <b id="now-wind">…</b></li>
-        <li style="--c:var(--sol)"><i></i>Solar <b id="now-sol">…</b></li>
-      </ul>
-      <div class="sub" id="now-note">Wind and solar: my model's forecast. Nuclear: newest IESO hour (it barely changes hour to hour).</div>
-    </a>
-  </div>
+  <section class="wrap band" aria-labelledby="src-h">
+    <h2 id="src-h">Where our power comes from</h2>
+    <p class="lede">Almost all of it comes from five sources. The big number is each one's share over the past year.</p>
+    <ul class="fuels">
+      {fuels.map((f, i) => (
+        <li class="rise" style={`--c:${f.c};--i:${i}`}>
+          <FuelIcon fuel={f.key} />
+          <div class="f-top"><h3>{f.label}</h3><b>{pc(share[f.key])}</b></div>
+          <p>{f.text}</p>
+        </li>
+      ))}
+    </ul>
+    <p class="fine">Share of power from generators on the IESO grid, {month(mix.year.from)} to {month(mix.year.to)}. Leaves out rooftop solar and power bought from neighbours. Biofuel and other small sources made {pc(share.other)}.</p>
+  </section>
 
+  <section class="wrap band chart-band" aria-labelledby="chart-h">
+    <h2 id="chart-h">See it for yourself</h2>
+    <p class="lede">One chart. Pick a tab. Move over it, or tap it, to read any hour.</p>
+    <PowerChart />
+  </section>
+
+  <div class="wrap">
   <CallIt />
 
   <section class="who" aria-labelledby="who-h">
@@ -64,30 +87,66 @@ const groups = [
     </ol>
     <p class="who-note">Companies in Canada doing checkable work for cleaner power and lower-carbon infrastructure. Listed by type, not ranked, and not an endorsement.</p>
   </section>
+  </div>
 </Base>
 
 <style>
-  .home-hero { margin: 0.5rem 0 1.75rem; max-width: 52rem; }
-  .home-hero h1 { text-wrap: balance; }
-  .kicker { font-family: var(--head); font-size: 1rem; font-weight: 700; color: var(--neutral); margin: 0; }
-  .lede { font-size: 1.1rem; margin-bottom: 0.2rem; }
-  .tag { margin: 0; color: var(--neutral); font-family: var(--head); font-weight: 600; }
-  .go { text-decoration: none; color: inherit; }
-  .go:hover { border-color: var(--text); border-top-color: var(--c); }
+  .wrap { width: min(100%, 72rem); margin: 0 auto; padding: 0 1rem; }
+  .band { padding-top: 3.5rem; }
+  .band h2, .who-head h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 700; margin: 0; line-height: 1.15; }
+  .lede { font-size: 1.1rem; margin: 0.4rem 0 1.5rem; color: var(--neutral); max-width: none; }
+  .fine { font-size: 0.8rem; color: var(--neutral); margin: 1rem 0 0; max-width: none; }
 
-  .home-tiles { grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
-  .plain { color: inherit; text-decoration: none; }
-  .plain:hover { text-decoration: underline; }
-  .trk-links { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.35rem; }
-  .trk-links a { display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.6rem; border: 1px solid var(--line); border-left: 4px solid var(--c);
-                 border-radius: 6px; color: var(--text); text-decoration: none; font-family: var(--head); font-weight: 600; }
-  .trk-links a:hover { border-color: var(--text); border-left-color: var(--c); }
-  .trk-links i { display: none; }
-  .trk-links span { margin-left: auto; font-family: var(--font); font-weight: 400; font-size: 0.82rem; color: var(--neutral); }
-  .now { list-style: none; margin: 0.5rem 0 0.4rem; padding: 0; display: grid; gap: 0.15rem; }
-  .now li { display: flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; }
-  .now i { width: 0.6rem; height: 0.6rem; border-radius: 2px; background: var(--c); }
-  .now b { margin-left: auto; font-family: var(--head); font-size: 1.35rem; font-weight: 700; }
+  /* Hero: a night-purple band in both themes, so the energy colours glow. Colours here are the dark theme's. */
+  .hero { --nuc: #3e9a4c; --wind: #3d8fd1; --sol: #e3b23c; --hyd: #6f7fd6; --gas: #d9703f; --off: #8d86b0;
+          background: #1a1630; color: #f4f1fb; border-bottom: 1px solid var(--line); }
+  .hero-in { display: grid; grid-template-columns: 1.25fr 1fr; gap: 3rem; align-items: center; padding-top: 4rem; padding-bottom: 4rem; }
+  .hero h1 { font-size: clamp(2.3rem, 5.4vw, 3.9rem); font-weight: 800; line-height: 1.02; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+  .hero h1 span { display: block; font-size: clamp(1.15rem, 2vw, 1.45rem); font-weight: 400; line-height: 1.35; letter-spacing: 0; margin-top: 1.1rem; color: #cfc9e4; max-width: 28em; }
+  .flip { display: flex; align-items: center; gap: 1rem; margin-top: 1.75rem; font-family: var(--head); font-weight: 600; color: #cfc9e4; }
+  /* a wall switch: it turns the whole site light or dark */
+  .switch { width: 3.1rem; height: 4.7rem; padding: 0.5rem 0.75rem; border: 0; border-radius: 9px; background: #f4f1fb; cursor: pointer; flex: none;
+            box-shadow: 0 0 0 0 transparent; transition: box-shadow 0.4s, background 0.4s; }
+  .switch i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(#fff 0 50%, #c9c4dc 50% 100%); box-shadow: inset 0 0 0 1.5px #8d86b0; transition: transform 0.15s; }
+  .switch[aria-checked="true"] { box-shadow: 0 0 2.6rem 0.5rem #ffffff55; }
+  .switch[aria-checked="false"] { background: #aaa3c4; }
+  .switch[aria-checked="false"] i { transform: scaleY(-1); }
+  .switch:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+
+  .now { background: #26213d; border-radius: 16px; padding: 1.5rem 1.6rem 1.3rem; }
+  .now p { margin: 0; max-width: none; }
+  .now-top { font-family: var(--head); font-weight: 600; color: #cfc9e4; }
+  .now-num { font-family: var(--head); font-size: 1.5rem; font-weight: 600; line-height: 1.1; }
+  .now-num b { font-size: clamp(2.8rem, 6vw, 4rem); font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .mixbar { display: flex; gap: 2px; height: 1.1rem; margin: 1rem 0; border-radius: 5px; overflow: hidden; transform-origin: left; animation: grow 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .mixbar i { background: var(--c); flex-basis: 0; min-width: 2px; }
+  @keyframes grow { from { transform: scaleX(0); } }
+  .now ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem 1.6rem; }
+  .now li { display: flex; align-items: center; gap: 0.5rem; }
+  .now li i { width: 0.75rem; height: 0.75rem; border-radius: 3px; background: var(--c); }
+  .now li b { margin-left: auto; font-family: var(--head); font-size: 1.15rem; }
+  .now .now-note { font-size: 0.78rem; color: #aaa3c4; margin-top: 1rem; }
+
+  .fuels { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.75rem; }
+  .fuels li { border-top: 4px solid var(--c); padding-top: 1.1rem; }
+  .f-top { margin-top: 0.8rem; }
+  .fuels h3 { margin: 0; font-size: 1.1rem; font-weight: 600; }
+  .fuels b { display: block; font-family: var(--head); font-size: 2.9rem; font-weight: 800; line-height: 1; letter-spacing: -0.02em; margin: 0.1rem 0 0.6rem; }
+  .fuels p { margin: 0; font-size: 0.92rem; line-height: 1.5; }
+
+  /* Fade up on scroll. Only hidden once the script is running, so nothing is lost without it. */
+  :global(.anim) .rise { opacity: 0; transform: translateY(14px); }
+  :global(.anim) .rise.in { opacity: 1; transform: none; transition: opacity 0.5s ease-out, transform 0.5s ease-out; transition-delay: calc(var(--i, 0) * 80ms); }
+
+  @media (max-width: 62rem) { .fuels { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); } }
+  @media (max-width: 52rem) { .hero-in { grid-template-columns: 1fr; gap: 2rem; padding-top: 2.5rem; padding-bottom: 2.5rem; } .band { padding-top: 2.5rem; } }
+  @media (max-width: 40rem) {
+    .fuels { grid-template-columns: 1fr; gap: 1.4rem; }
+    .fuels li { display: grid; grid-template-columns: 48px 1fr; gap: 0 1rem; }
+    .f-top { margin: 0; display: flex; justify-content: space-between; align-items: center; }
+    .fuels b { font-size: 2.2rem; margin: 0; }
+    .fuels p { grid-column: 1 / -1; margin-top: 0.5rem; }
+  }
 
   /* "Industry in action": looks like a leaderboard, but rows have no rank numbers */
   .who { margin-top: 2rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 1rem 1.1rem; }
@@ -112,21 +171,26 @@ const groups = [
 </style>
 
 <script>
-  // "Latest forecast" tile: one number each. Wind and solar = my model's forecast for the next hour.
-  // Nuclear has no forecast, so it shows the newest IESO hour.
-  const fmt = (v: number) => `${Math.round(v).toLocaleString("en-CA")} MW`;
-  fetch("/data/forecaster/latest.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).then((d) => {
-    if (!d) return;
-    const now = Date.now();
-    for (const [k, id] of [["wind", "now-wind"], ["solar", "now-sol"]]) {
-      const f = d.kinds[k];
-      const i = f.times.findIndex((t: string) => Date.parse(t) >= now);
-      if (i >= 0 && f.ours_mw[i] != null) document.getElementById(id)!.textContent = fmt(f.ours_mw[i]);
-    }
-  }).catch(() => {});
-  fetch("/data/tracker/latest.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).then((d) => {
-    if (!d) return;
-    let mw = 0; d.units.forEach((u: any) => { mw += u.now_mw || 0; });
-    document.getElementById("now-nuc")!.textContent = fmt(mw);
-  }).catch(() => {});
+  // The wall switch is the site's light / dark mode button in disguise.
+  const sw = document.getElementById("switch")!, say = document.getElementById("switch-say")!;
+  const lit = () => document.documentElement.dataset.theme !== "dark";
+  const sync = () => sw.setAttribute("aria-checked", String(lit()));
+  sync();
+  sw.addEventListener("click", () => document.getElementById("theme")!.click());
+  addEventListener("themechange", () => { sync(); say.textContent = lit() ? "Lights on." : "Lights off."; });
+
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    // Count the big number up once.
+    const n = document.querySelector<HTMLElement>("[data-count]")!, end = Number(n.dataset.count), t0 = performance.now();
+    const tick = (t: number) => {
+      const p = Math.min(1, Math.max(0, (t - t0) / 1100)), e = 1 - (1 - p) ** 3;
+      n.textContent = Math.round(end * e).toLocaleString("en-CA");
+      if (p < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    // Fade the fuel cards up as they scroll into view.
+    document.documentElement.classList.add("anim");
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.1 });
+    document.querySelectorAll(".rise").forEach((x) => io.observe(x));
+  }
 </script>
