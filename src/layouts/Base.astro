@@ -50,7 +50,8 @@ const isCur = (t: { keys: string[] }) => (current && t.keys.includes(current) ? 
       <a class="wordmark" href="/" aria-label="WATTheFlip home">
         <span class="word"><b>WA<LogoTT class="tt" /></b><span>heFlip</span></span>
       </a>
-      <button class="theme" id="theme" type="button" aria-pressed="false">Dark mode</button>
+      {/* Home has the big wall switch, so this one is hidden there: one switch per page. */}
+      <button class="theme" id="theme" type="button" aria-pressed="false" hidden={wide}>Dark mode</button>
     </div>
     <nav class="tabs-e" aria-label="Main">
       {tabs.map((t) => t.href

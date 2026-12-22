@@ -26,7 +26,7 @@ const groups = [
       <div class="hero-say">
         <h1>Wat the flip is Ontario power all about?! <span>No more wondering where you get your power from when you flip a switch.</span></h1>
         <div class="flip">
-          <button class="switch" id="switch" type="button" role="switch" aria-checked="true" aria-label="Lights"><i></i></button>
+          <button class="switch" id="switch" type="button" role="switch" aria-checked="true" aria-label="Light mode"><i></i></button>
           <span id="switch-say">Go on, flip it.</span>
         </div>
       </div>
@@ -40,8 +40,11 @@ const groups = [
         <p class="now-note">Hour ending {asOf}, Toronto time. Source: IESO. MW means megawatts, basically how much power is flowing.</p>
       </div>
     </div>
-    <!-- Afnan's own photo, cropped, with its location data removed. No filters or tint: these are its real colours. -->
+    <!-- Afnan's own photo, cropped, with its location data removed. Light mode shows it untouched. Dark mode (Afnan's call) darkens it and adds drawn window lights. -->
+    <div class="sky">
     <img class="hero-pic" src="/photos/skyline-2268.webp" srcset="/photos/skyline-1400.webp 1400w, /photos/skyline-2268.webp 2268w" sizes="max(100vw, 80rem)" width="2268" height="1140" alt="Toronto skyline with the CN Tower under big clouds, seen over a green neighbourhood" fetchpriority="high" />
+      {[1, 2, 3].map((n) => <img class={`hero-pic lights l${n}`} src={`/photos/skyline-lights-${n}.webp`} width="2268" height="1140" alt="" />)}
+    </div>
   </section>
 
   <section class="wrap band" aria-labelledby="src-h">
@@ -83,8 +86,18 @@ const groups = [
   .lede { font-size: 1.1rem; margin: 0.4rem 0 1.5rem; color: var(--neutral); max-width: none; }
   .fine { font-size: 0.8rem; color: var(--neutral); margin: 1rem 0 0; max-width: none; }
 
-  /* Hero: words on the plain page, then the photo as it was taken. Nothing is drawn over the photo. */
-  .hero-pic { display: block; width: 100%; height: clamp(15rem, 30vw, 34rem); object-fit: cover; object-position: 30% 94%; }
+  /* Hero: words on the plain page, then the photo. Light mode: exactly as it was taken. */
+  .sky { position: relative; height: clamp(15rem, 30vw, 34rem); overflow: hidden; }
+  .hero-pic { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 30% 94%; }
+  .hero-pic:not(.lights) { transition: filter 1s; }
+  .sky::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(#0c0b24 0, #1a1a4a 85%); opacity: 0; transition: opacity 1s; }
+  .lights { z-index: 2; opacity: 0; transition: opacity 0.35s; }
+  /* Dark mode: night falls, then the city lights come on in three steps. */
+  :global(html[data-theme="dark"]) .hero-pic:not(.lights) { filter: brightness(0.36) saturate(0.8); }
+  :global(html[data-theme="dark"]) .sky::before { opacity: 0.5; }
+  :global(html[data-theme="dark"]) .lights { opacity: 1; transition: opacity 0.5s 0.6s; }
+  :global(html[data-theme="dark"]) .l2 { transition-delay: 1s; }
+  :global(html[data-theme="dark"]) .l3 { transition-delay: 1.4s; }
   .hero-in { display: grid; grid-template-columns: 1.25fr 1fr; gap: 3rem; align-items: center; padding-top: 3.2rem; padding-bottom: 3rem; }
   .hero h1 { font-size: clamp(2.3rem, 5.4vw, 3.9rem); font-weight: 800; line-height: 1.02; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
   .hero h1 span { display: block; font-size: clamp(1.15rem, 2vw, 1.45rem); font-weight: 400; line-height: 1.35; letter-spacing: 0; margin-top: 1.1rem; color: var(--neutral); max-width: 28em; }
@@ -142,7 +155,7 @@ const groups = [
   const sync = () => sw.setAttribute("aria-checked", String(lit()));
   sync();
   sw.addEventListener("click", () => document.getElementById("theme")!.click());
-  addEventListener("themechange", () => { sync(); say.textContent = lit() ? "Lights on." : "Lights off."; });
+  addEventListener("themechange", () => { sync(); say.textContent = lit() ? "Good morning, Toronto." : "Good night, Toronto."; });
 
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     // Count the big number up once.
