@@ -115,11 +115,11 @@ code { font-family: ui-monospace, monospace; background: var(--sunk); padding: 0
    and the little mouth hangs below the baseline. */
 .wordmark .tt { display: inline-block; height: 1.49em; width: 1.83em; vertical-align: -0.79em; margin: 0 0.02em 0 0.01em; }
 /* Dark mode: the mouth stays black and the teeth are white, like the light-mode logo. */
-html[data-theme="dark"] .wordmark .tt .mouth { fill: #000; }
-html[data-theme="dark"] .wordmark .tt .teeth { fill: #fff; }
+html[data-theme="dark"] :is(.wordmark, .bigmark) .tt .mouth { fill: #000; }
+html[data-theme="dark"] :is(.wordmark, .bigmark) .tt .teeth { fill: #fff; }
 /* Logo motion. .snap is set in Base.astro on the first page of a visit only. */
-.wordmark .tt { overflow: visible; }
-.wordmark .jaw { transform-origin: 30px 26px; }
+:is(.wordmark, .bigmark) .tt { overflow: visible; }
+:is(.wordmark, .bigmark) .jaw { transform-origin: 30px 26px; }
 .snap .wordmark .tl { animation: snap-l 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) 0.2s both; }
 .snap .wordmark .tr { animation: snap-r 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) 0.45s both; }
 .snap .wordmark .jaw { animation: snap-jaw 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) 0.9s both; }
@@ -221,7 +221,7 @@ summary { cursor: pointer; }
 
 html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="off"] *::after { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  * { animation: none !important; transition: none !important; }
+  html:not([data-motion="on"]) * { animation: none !important; transition: none !important; }
 }
 @media (max-width: 34rem) {
   html { font-size: 16px; }

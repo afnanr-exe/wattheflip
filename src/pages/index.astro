@@ -1,4 +1,6 @@
 ---
+import LogoTT from "../components/LogoTT.astro";
+import stars from "../data/stars.svg?raw";
 import CallIt from "../components/CallIt.astro";
 import Base from "../layouts/Base.astro";
 import PowerChart from "../components/PowerChart.astro";
@@ -28,6 +30,7 @@ const groups = [
         <div class="flip">
           <button class="switch" id="switch" type="button" role="switch" aria-checked="true" aria-label="Light mode"><i></i></button>
           <p><span id="switch-say">Go on, flip it.</span> <b id="switch-mode">(DARK MODE)</b></p>
+          <div class="bigmark" id="bigmark"><LogoTT class="tt" /></div>
         </div>
       </div>
       <div class="now">
@@ -40,10 +43,10 @@ const groups = [
         <p class="now-note">Hour ending {asOf}, Toronto time. Source: IESO. MW means megawatts, basically how much power is flowing.</p>
       </div>
     </div>
-    <!-- Afnan's own photo at full camera resolution, cropped, with its location data removed. Light mode shows it untouched. Dark mode (Afnan's call) darkens it and adds real stars in their true places (SVG, made by tools/stars/make_stars.py). -->
+    <!-- Afnan's own photo at full camera resolution, cropped, with its location data removed. Light mode shows it untouched. Dark mode (Afnan's call) darkens it and adds real stars in their true places (src/data/stars.svg, made by tools/stars/make_stars.py). -->
     <div class="sky">
       <img class="hero-pic" src="/photos/clouds-2600.webp" srcset="/photos/clouds-1600.webp 1600w, /photos/clouds-2600.webp 2600w, /photos/clouds-4000.webp 4000w" sizes="max(100vw, 50rem)" width="4000" height="1200" alt="Tall white clouds in a blue sky above green treetops" fetchpriority="high" />
-      {[1, 2, 3].map((n) => <img class={`hero-pic lights l${n}`} src={`/photos/stars-${n}.svg`} width="4000" height="1200" alt="" />)}
+      <div class="stars" aria-hidden="true" set:html={stars} />
     </div>
   </section>
 
@@ -88,16 +91,34 @@ const groups = [
 
   /* Hero: words on the plain page, then the photo. Light mode: exactly as it was taken. */
   .sky { position: relative; height: clamp(15rem, 30vw, 34rem); overflow: hidden; }
-  .hero-pic { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 60% 100%; }
-  .hero-pic:not(.lights) { transition: filter 1s; }
+  .hero-pic { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+  .hero-pic { transition: filter 1s; }
   .sky::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(#0c0b24 0, #1a1a4a 85%); opacity: 0; transition: opacity 1s; }
-  .lights { z-index: 2; opacity: 0; transition: opacity 0.35s; }
+  .stars, .stars :global(svg) { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; }
+  .stars :global(g) { opacity: 0; transition: opacity 0.35s; }
   /* Dark mode: night falls, then the stars come out in three steps. */
-  :global(html[data-theme="dark"]) .hero-pic:not(.lights) { filter: brightness(0.36) saturate(0.8); }
+  :global(html[data-theme="dark"]) .hero-pic { filter: brightness(0.36) saturate(0.8); }
   :global(html[data-theme="dark"]) .sky::before { opacity: 0.5; }
-  :global(html[data-theme="dark"]) .lights { opacity: 1; transition: opacity 0.5s 0.6s; }
-  :global(html[data-theme="dark"]) .l2 { transition-delay: 1s; }
-  :global(html[data-theme="dark"]) .l3 { transition-delay: 1.4s; }
+  :global(html[data-theme="dark"]) .stars :global(g) { opacity: 1; transition: opacity 0.5s 0.6s; }
+  :global(html[data-theme="dark"]) .stars :global(.l2) { transition-delay: 1s; }
+  :global(html[data-theme="dark"]) .stars :global(.l3) { transition-delay: 1.4s; }
+  /* Twinkle: only the stars you can see by eye, each at its own pace (--t, --d). */
+  :global(html[data-theme="dark"]) .stars :global(.tw) { animation: twinkle var(--t) ease-in-out var(--d) infinite; }
+  @keyframes twinkle { 50% { opacity: 0.18; } }
+
+  /* Afnan's TT mark. Beside the switch on laptops and phones; in the empty left margin on wide screens. */
+  .bigmark { flex: none; width: 5.2rem; margin-left: auto; color: var(--text); }
+  .bigmark :global(.tt) { display: block; width: 100%; height: auto; }
+  .bigmark :global(.tl) { animation: snap-l 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) 0.3s both; }
+  .bigmark :global(.tr) { animation: snap-r 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) 0.6s both; }
+  .bigmark :global(.jaw) { animation: snap-jaw 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 1.1s both, chat 7s ease-in-out 3s infinite; }
+  .bigmark:hover :global(.jaw), .bigmark.talk :global(.jaw) { animation: talk 0.45s ease-in-out infinite; }
+  @keyframes chat { 0%, 12%, 100% { transform: none; } 3%, 9% { transform: scaleY(0.5); } 6% { transform: scaleY(0.95); } }
+  @media (max-width: 34rem) { :global(html[data-text]) .bigmark { width: 4rem; } }
+  @media (min-width: 1640px) {
+    .hero-in { position: relative; }
+    :global(html:not([data-text])) .bigmark { position: absolute; right: calc(100% + 1rem); top: 50%; translate: 0 -50%; width: min(13rem, calc((100vw - 72rem) / 2 - 3rem)); }
+  }
   .hero-in { display: grid; grid-template-columns: 1.25fr 1fr; gap: 3rem; align-items: center; padding-top: 3.2rem; padding-bottom: 3rem; }
   .hero h1 { font-size: clamp(2.3rem, 5.4vw, 3.9rem); font-weight: 800; line-height: 1.02; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
   .hero h1 span { display: block; font-size: clamp(1.15rem, 2vw, 1.45rem); font-weight: 400; line-height: 1.35; letter-spacing: 0; margin-top: 1.1rem; color: var(--neutral); max-width: 28em; }
@@ -161,9 +182,16 @@ const groups = [
   };
   sync();
   sw.addEventListener("click", () => document.getElementById("theme")!.click());
-  addEventListener("themechange", () => { sync(); say.textContent = lit() ? "Good morning, Toronto." : "Good night, Toronto."; });
+  addEventListener("themechange", () => { sync(); say.textContent = lit() ? "Good morning, Toronto." : "Good night, Toronto."; chat(); });
+  // The big mouth says the line that just appeared.
+  let quiet = 0;
+  function chat() {
+    const m = document.getElementById("bigmark")!;
+    m.classList.add("talk"); clearTimeout(quiet);
+    quiet = window.setTimeout(() => m.classList.remove("talk"), 1800);
+  }
 
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches && document.documentElement.dataset.motion !== "off") {
+  if (document.documentElement.dataset.motion !== "off") {
     // Count the big number up once.
     const n = document.querySelector<HTMLElement>("[data-count]")!, end = Number(n.dataset.count), t0 = performance.now();
     const tick = (t: number) => {
