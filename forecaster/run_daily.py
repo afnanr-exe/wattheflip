@@ -107,6 +107,33 @@ def matches(act: pd.DataFrame) -> list[dict]:
     return out
 
 
+def last24(act: pd.DataFrame) -> dict | None:
+    """Ours vs IESO over the newest 24 hours that can be scored fairly. Each hour uses the
+    newest on-time forecast that covers it (late ones saw newer weather, so they never count).
+    Normally that is the last 24 hours; if recent forecasts were late, it is an older window,
+    so the start and end times are saved for the page to show."""
+    ours_all, ieso_all = load_archive("ours"), load_archive("ieso")
+    err: dict = {}
+    for day, rec in sorted(ours_all.items(), key=lambda x: x[1]["issued_utc"]):
+        if rec.get("late") or any(k not in rec for k in KINDS):
+            continue
+        cols = {}
+        for kind in KINDS:
+            ours, theirs, _ = _pairs(kind, day, rec, ieso_all.get(day, {}), act[f"{kind}_cap"])
+            y = act[f"{kind}_cf"].reindex(ours.index)
+            cols[f"{kind}_ours"], cols[f"{kind}_ieso"] = ours - y, theirs - y
+        for t, row in pd.DataFrame(cols).dropna().iterrows():
+            err[t] = row
+    if len(err) < 24:
+        return None
+    e = pd.DataFrame(err).T.sort_index().iloc[-24:]
+    out = {"start_utc": _ts(e.index[0] - pd.Timedelta(hours=1)), "end_utc": _ts(e.index[-1])}
+    for who in ("ours", "ieso"):
+        out[who] = round(float(np.mean([scoring.mae(e[f"{k}_{who}"]) for k in KINDS])), 3)
+    out["leader"] = "ours" if out["ours"] < out["ieso"] else "ieso" if out["ieso"] < out["ours"] else "tie"
+    return out
+
+
 def scoreboard(act: pd.DataFrame) -> dict:
     """By forecast hour 1..48: our forecasts vs IESO's vs 'same hour yesterday'.
     Only finished days (all 48 hours known) count here."""
@@ -260,7 +287,7 @@ def main(argv):
     write_latest(day, issue, act, fcs, reports, late)
     (config.DATA / "scoreboard.json").write_text(json.dumps(
         {"generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
-         "by_lead": scoreboard(act), "matches": matches(act)[-60:]},
+         "by_lead": scoreboard(act), "matches": matches(act)[-60:], "last24": last24(act)},
         separators=(",", ":")))
     print("done")
 

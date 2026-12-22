@@ -119,15 +119,13 @@ html[data-theme="dark"] :is(.wordmark, .bigmark) .tt .mouth { fill: #000; }
 html[data-theme="dark"] :is(.wordmark, .bigmark) .tt .teeth { fill: #fff; }
 /* Logo motion. .snap is set in Base.astro on the first page of a visit only. */
 :is(.wordmark, .bigmark) .tt { overflow: visible; }
-:is(.wordmark, .bigmark) .jaw { transform-origin: 30px 26px; }
+/* The two T's are the eyes: a quick blink every 9 seconds. The mouth never moves (Afnan's call). */
+:is(.wordmark, .bigmark) :is(.tl, .tr) { transform-origin: 50% 11px; animation: blink 9s linear 4s infinite; }
 .snap .wordmark .tl { animation: snap-l 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) 0.2s both; }
 .snap .wordmark .tr { animation: snap-r 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) 0.45s both; }
-.snap .wordmark .jaw { animation: snap-jaw 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) 0.9s both; }
-.wordmark:hover .jaw, .wordmark:focus-visible .jaw, .wordmark:active .jaw { animation: talk 0.5s ease-in-out 4; }
 @keyframes snap-l { from { transform: translate(-34px, -14px) rotate(-25deg); opacity: 0; } }
 @keyframes snap-r { from { transform: translate(34px, -14px) rotate(25deg); opacity: 0; } }
-@keyframes snap-jaw { from { transform: scale(0); } }
-@keyframes talk { 50% { transform: scaleY(0.5); } }
+@keyframes blink { 0%, 2.4%, 100% { transform: none; } 0.9%, 1.4% { transform: scaleY(0.08); } }
 .top .tabs-e { width: min(100%, 72rem); margin: 0 auto; padding: 0 1rem; display: flex; gap: 0.25rem; overflow-x: auto; }
 .tab { font-family: var(--head); font-weight: 600; font-size: 0.95rem; padding: 0.7rem 0.85rem 0.6rem; color: var(--neutral);
        text-decoration: none; border-bottom: 3px solid transparent; white-space: nowrap; display: inline-flex; align-items: center; gap: 0.45rem; }
