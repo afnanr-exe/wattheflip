@@ -7,6 +7,7 @@
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
 import { fuels, other } from "../data/fuels";
+import { chartFont, stats, textScale } from "./chart-kit.ts";
 
 type View = "all" | "nuclear" | "hydro" | "gas" | "wind" | "solar";
 type Vals = (number | null)[];
@@ -70,6 +71,23 @@ function spec(v: View): Spec | null {
     ] };
 }
 
+/** What the chart shows, in a sentence, for people who can't see it or don't read charts. */
+function words(s: Spec): string {
+  if (s.stacked) {
+    const total = s.xs.map((_, i) => s.rows.reduce((a, r) => a + (r.vals[i] ?? 0), 0)), t = stats(total);
+    if (!t) return "";
+    const top = s.rows.map((r) => ({ label: r.label.toLowerCase(), avg: stats(r.vals)?.avg ?? 0 })).sort((a, b) => b.avg - a.avg)[0];
+    return `The total ran between ${mw(total[t.lo])} and ${mw(total[t.hi])}. The biggest source this week was ${top.label}, at ${Math.round((top.avg / t.avg) * 100)}%.`;
+  }
+  if (s.split == null) {
+    const r = s.rows[0], t = stats(r.vals);
+    return t ? `It ran between ${mw(r.vals[t.lo])} and ${mw(r.vals[t.hi])}, and averaged ${mw(t.avg)}.` : "";
+  }
+  const mine = s.rows[1], t = stats(mine.vals), ieso = stats(s.rows[2].vals);
+  if (!t) return "";
+  return `I expect ${mw(t.avg)} on average, with a high of ${mw(mine.vals[t.hi])} (${when(s.xs[t.hi])}).${ieso ? ` The IESO expects ${mw(ieso.avg)} on average.` : ""}`;
+}
+
 function key(s: Spec, i: number) {
   const items = [el("li", when(s.xs[i]), "when")];
   for (const r of s.rows) {
@@ -93,13 +111,13 @@ function draw(animate: boolean) {
     return;
   }
   $("pc-title").textContent = s.title;
-  $("pc-sub").textContent = s.sub;
+  $("pc-sub").textContent = `${s.sub} ${words(s)}`;
   const more = $("pc-more") as HTMLAnchorElement;
   more.hidden = !s.more;
   if (s.more) { more.href = s.more[0]; more.textContent = `${s.more[1]} ›`; }
 
   const w = Math.max(260, box.clientWidth), small = w < 520;
-  const axis = { stroke: css("--neutral"), grid: { stroke: css("--line"), width: 1 }, ticks: { show: false }, font: "12px Digits, 'Atkinson Hyperlegible', system-ui, sans-serif" };
+  const axis = { stroke: css("--neutral"), grid: { stroke: css("--line"), width: 1 }, ticks: { show: false }, font: chartFont() };
   const week = s.split == null;
   const step = week ? 24 : small ? 12 : 6;
   let cols: Vals[], series: uPlot.Series[];
@@ -122,7 +140,7 @@ function draw(animate: boolean) {
     axes: [
       { ...axis, splits: (_u, _a, lo, hi) => { const out: number[] = []; for (let t = Math.ceil(lo / 3600) * 3600; t <= hi; t += 3600) if (hourOf(t) % step === 0) out.push(t); return small && week ? out.filter((_, i) => i % 2 === 0) : out; },
         values: (_u, ts) => ts.map((t) => hourOf(t) === 0 ? new Date(t * 1000).toLocaleString("en-CA", { timeZone: TZ, weekday: "short", day: "numeric" }) : new Date(t * 1000).toLocaleString("en-US", { timeZone: TZ, hour: "numeric" })) },
-      { ...axis, size: small ? 58 : 76, space: 45, values: (_u, vs) => vs.map((v, i) => v.toLocaleString("en-CA") + (i === vs.length - 1 ? " MW" : "")) },
+      { ...axis, size: (small ? 58 : 76) * textScale(), space: 45, values: (_u, vs) => vs.map((v, i) => v.toLocaleString("en-CA") + (i === vs.length - 1 ? " MW" : "")) },
     ],
     series: [{}, ...series],
     hooks: {
@@ -136,8 +154,8 @@ function draw(animate: boolean) {
       draw: [(u) => {
         if (s.split == null) return;
         const x = u.valToPos(s.split, "x", true), r = devicePixelRatio;
-        u.ctx.save(); u.ctx.fillStyle = css("--neutral"); u.ctx.font = `${12 * r}px 'Atkinson Hyperlegible', sans-serif`; u.ctx.textAlign = "left";
-        u.ctx.fillText("Forecast hours", x + 8 * r, u.bbox.top + 16 * r); u.ctx.restore();
+        u.ctx.save(); u.ctx.fillStyle = css("--neutral"); u.ctx.font = `${12 * r * textScale()}px 'Atkinson Hyperlegible', sans-serif`; u.ctx.textAlign = "left";
+        u.ctx.fillText("Forecast hours", x + 8 * r, u.bbox.top + 16 * r * textScale()); u.ctx.restore();
       }],
       setCursor: [(u) => key(s, u.cursor.idx ?? s.start)],
     },
@@ -175,6 +193,7 @@ document.querySelectorAll<HTMLButtonElement>("[data-view]").forEach((b) => {
 let t = 0, lastW = innerWidth;
 addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(t); t = window.setTimeout(() => draw(false), 200); });
 addEventListener("themechange", () => draw(false));
+addEventListener("comfortchange", () => draw(false));
 
 const get = (u: string) => fetch(u, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 Promise.all([get("/data/tracker/mix.json"), get("/data/forecaster/latest.json"), document.fonts?.ready]).then(([a, b]) => {

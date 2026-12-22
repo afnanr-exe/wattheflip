@@ -36,7 +36,15 @@ const isCur = (t: { keys: string[] }) => (current && t.keys.includes(current) ? 
   <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
   <script is:inline>
     // Set the theme before the page paints, so there is no flash. Saved in this browser only.
-    try { if (localStorage.getItem("theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+    // First visit: follow the device. After that: whatever the visitor last picked.
+    try {
+      var root = document.documentElement, saved = localStorage.getItem("theme");
+      if (saved === "dark" || (!saved && matchMedia("(prefers-color-scheme: dark)").matches)) root.dataset.theme = "dark";
+      var comfort = JSON.parse(localStorage.getItem("wtf.comfort.v1") || "{}");
+      if (comfort.text === "large" || comfort.text === "xl") root.dataset.text = comfort.text;
+      if (comfort.contrast) root.dataset.contrast = "high";
+      if (comfort.still) root.dataset.motion = "off";
+    } catch (e) {}
     // Logo snaps together on the first page of a visit, not on every click.
     try { if (!sessionStorage.getItem("seen")) { document.documentElement.classList.add("snap"); sessionStorage.setItem("seen", "1");
       // Drop the class once it has played, or it would replay after every hover.
@@ -50,6 +58,20 @@ const isCur = (t: { keys: string[] }) => (current && t.keys.includes(current) ? 
       <a class="wordmark" href="/" aria-label="WATTheFlip home">
         <span class="word"><b>WA<LogoTT class="tt" /></b><span>heFlip</span></span>
       </a>
+      <div class="comfort">
+        <button class="theme" id="comfort-btn" type="button" aria-expanded="false" aria-controls="comfort">Comfort</button>
+        <div class="comfort-box" id="comfort" role="group" aria-label="Comfort settings" hidden>
+          <fieldset>
+            <legend>Text size</legend>
+            <label><input type="radio" name="c-text" value="" /> Normal</label>
+            <label><input type="radio" name="c-text" value="large" /> Large</label>
+            <label><input type="radio" name="c-text" value="xl" /> Extra large</label>
+          </fieldset>
+          <label><input type="checkbox" id="c-contrast" /> High contrast</label>
+          <label><input type="checkbox" id="c-still" /> Stop animations</label>
+          <p>Saved in this browser only.</p>
+        </div>
+      </div>
       {/* Home has the big wall switch, so this one is hidden there: one switch per page. */}
       <button class="theme" id="theme" type="button" aria-pressed="false" hidden={wide}>Dark mode</button>
     </div>
@@ -104,6 +126,25 @@ const isCur = (t: { keys: string[] }) => (current && t.keys.includes(current) ? 
         try { localStorage.setItem("theme", d ? "dark" : "light"); } catch (e) {}
         sync();
         window.dispatchEvent(new Event("themechange"));
+      });
+    })();
+    (function () {
+      // Comfort settings: text size, contrast, motion. Applied before paint by the script in <head>.
+      var btn = document.getElementById("comfort-btn"), box = document.getElementById("comfort"), root = document.documentElement;
+      var radios = box.querySelectorAll('[name="c-text"]'), con = document.getElementById("c-contrast"), still = document.getElementById("c-still");
+      radios.forEach(function (r) { r.checked = r.value === (root.dataset.text || ""); });
+      con.checked = root.dataset.contrast === "high";
+      still.checked = root.dataset.motion === "off";
+      function open(on) { box.hidden = !on; btn.setAttribute("aria-expanded", String(on)); }
+      btn.addEventListener("click", function () { open(box.hidden); });
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !box.hidden) { open(false); btn.focus(); } });
+      document.addEventListener("click", function (e) { if (!box.hidden && !e.target.closest(".comfort")) open(false); });
+      function set(key, val) { if (val) root.dataset[key] = val; else delete root.dataset[key]; }
+      box.addEventListener("change", function () {
+        var text = box.querySelector('[name="c-text"]:checked').value;
+        set("text", text); set("contrast", con.checked && "high"); set("motion", still.checked && "off");
+        try { localStorage.setItem("wtf.comfort.v1", JSON.stringify({ text: text, contrast: con.checked, still: still.checked })); } catch (e) {}
+        window.dispatchEvent(new Event("comfortchange"));
       });
     })();
   </script>
