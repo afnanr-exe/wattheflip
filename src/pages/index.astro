@@ -40,7 +40,7 @@ const groups = [
         <p class="now-note">Hour ending {asOf}, Toronto time. Source: IESO. MW means megawatts, basically how much power is flowing.</p>
       </div>
     </div>
-    <!-- Afnan's own photo at full camera resolution, cropped, with its location data removed. Light mode shows it untouched. Dark mode (Afnan's call) darkens it and adds drawn stars (SVG, so they stay sharp). -->
+    <!-- Afnan's own photo at full camera resolution, cropped, with its location data removed. Light mode shows it untouched. Dark mode (Afnan's call) darkens it and adds real stars in their true places (SVG, made by tools/stars/make_stars.py). -->
     <div class="sky">
       <img class="hero-pic" src="/photos/clouds-2600.webp" srcset="/photos/clouds-1600.webp 1600w, /photos/clouds-2600.webp 2600w, /photos/clouds-4000.webp 4000w" sizes="max(100vw, 50rem)" width="4000" height="1200" alt="Tall white clouds in a blue sky above green treetops" fetchpriority="high" />
       {[1, 2, 3].map((n) => <img class={`hero-pic lights l${n}`} src={`/photos/stars-${n}.svg`} width="4000" height="1200" alt="" />)}
