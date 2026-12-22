@@ -69,19 +69,21 @@ async function load() {
     latest = await a.json();
     board = b.ok ? await b.json() : null;
   } catch {
-    $("stamp").textContent = "No forecast published yet. Check back after 6:00 tomorrow.";
+    $("stamp").replaceChildren(el("li", "No forecast published yet. Check back after 6:00 tomorrow."));
     return;
   }
   const st = $("stamp");
-  st.replaceChildren(
-    el("span", `Guess made at: ${fmtTime(latest.issued_utc)}`), el("br"),
-    el("span", `Real data last added: ${fmtTime(latest.generated_utc)}`), el("br"),
-    el("span", latest.ieso_issued_est
-      ? `IESO guess we compare with: made ${latest.ieso_issued_est.replace("T", " ").slice(0, 16)} EST`
-      : "IESO forecast for today: not found"));
-  if (latest.late) {
-    st.append(el("br"), el("strong", "This forecast was made late (after 8:00 AM), so it is shown but not scored."));
-  }
+  st.replaceChildren();
+  const fact = (label: string, value: string, cls = "") => {
+    const li = el("li", undefined, cls);
+    li.append(el("span", label), el("b", value));
+    st.append(li);
+  };
+  fact("Our guess made", fmtTime(latest.issued_utc));
+  // The IESO writes its times in Eastern Standard Time all year.
+  fact("IESO guess made", latest.ieso_issued_est ? fmtTime(`${latest.ieso_issued_est.replace(" ", "T").slice(0, 16)}:00-05:00`) : "not found today");
+  fact("Real data last added", fmtTime(latest.generated_utc));
+  if (latest.late) fact("Shown but not scored", "Made late (after 8:00 AM)", "late");
   await loadBacktest();
   render();
   renderPoll();
@@ -112,26 +114,48 @@ function render() {
 
 // ---------------------------------------------------------------- stats
 
+// One picture instead of three number cards: each bar fills toward the farms' full capacity.
 function renderStats(k: any) {
+  const cap_mw = k.capacity_mw as number;
+  const summary = (a: (number | null)[]) => {
+    const v = a.filter((x) => x != null) as number[];
+    if (!v.length) return null;
+    const hi = Math.max(...v);
+    return { avg: v.reduce((s, x) => s + x, 0) / v.length, hi, at: k.times[a.indexOf(hi)] as string };
+  };
+  const ours = summary(k.ours_mw), ieso = summary(k.ieso_mw);
+  const full = (mw: number) => Math.min(100, (mw / cap_mw) * 100);
+
+  $("glance-pct").textContent = ours ? pct(full(ours.avg), 0) : "n/a";
+  $("glance-say").textContent = `of full power is what we expect from Ontario's ${kind} farms, on average, over the next 2 days.`
+    + (kind === "solar" ? " Nights count as zero." : "");
+  // Decoration that means something: more expected wind, faster blades.
+  if (ours) $("glance").style.setProperty("--spin", `${(9 - 7.5 * (full(ours.avg) / 100)).toFixed(1)}s`);
+
   const box = $("stats");
   box.replaceChildren();
-  const ours = k.ours_mw as number[];
-  const ie = k.ieso_mw as (number | null)[];
-  const avg = (a: (number | null)[]) => { const v = a.filter((x) => x != null) as number[]; return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
-  const peak = (a: (number | null)[]) => { let m = -1, at = -1; a.forEach((v, i) => { if (v != null && v > m) { m = v; at = i; } }); return at < 0 ? null : { mw: m, t: k.times[at] }; };
-  const card = (label: string, a: string, b: string, sub: string) => {
-    const c = el("div", undefined, "card");
-    const big = el("div", undefined, "big");
-    big.append(el("span", a), el("span", "  vs  ", "muted"), el("span", b));
-    c.append(el("div", label, "label"), big, el("div", sub, "sub"));
-    box.append(c);
+  const bar = (name: string, cls: string, s: ReturnType<typeof summary>) => {
+    const row = el("div", undefined, `fill ${cls}`);
+    const top = el("div", undefined, "fill-top");
+    top.append(el("span", name), el("b", s ? `${fmtMW(s.avg)} average` : "not available"));
+    row.append(top);
+    if (s) {
+      const track = el("div", undefined, "track");
+      const f = el("i"), mark = el("u");
+      f.style.width = `${full(s.avg)}%`;
+      mark.style.left = `${full(s.hi)}%`;
+      track.append(f, mark);
+      const note = el("div", undefined, "fill-note");
+      note.append(el("u"), el("span", `Highest hour: ${fmtMW(s.hi)}, ${fmtTime(s.at)}`));
+      row.append(track, note);
+    }
+    box.append(row);
   };
-  card("Average, next 2 days", fmtMW(avg(ours)), fmtMW(avg(ie)), "Ours vs IESO");
-  const po = peak(ours), pi = peak(ie);
-  card("Highest hour, next 2 days", fmtMW(po?.mw), fmtMW(pi?.mw),
-    `Ours at ${po ? fmtTime(po.t) : "n/a"}, IESO at ${pi ? fmtTime(pi.t) : "n/a"}`);
-  card("Farms' full capacity", fmtMW(k.capacity_mw), "", "If every farm ran flat out (latest IESO value)");
-  (box.lastChild as HTMLElement).querySelector(".big")!.replaceChildren(el("span", fmtMW(k.capacity_mw)));
+  bar(NAMES.ours, "ours", ours);
+  bar(NAMES.ieso, "ieso", ieso);
+  const ends = el("div", undefined, "ends");
+  ends.append(el("span", "0"), el("span", `${fmtMW(cap_mw)} = every farm flat out`));
+  box.append(ends);
 }
 
 // ---------------------------------------------------------------- main chart
@@ -492,53 +516,93 @@ function plainInput(name: string): string {
 
 // ---------------------------------------------------------------- accuracy (year test + live)
 
+type Shot = { label: string; ours: number; other: number; name: string; say: string };
+
+// A target: the centre is what really happened, and each marker's distance from it is the average miss.
+// All targets of one energy type share one scale, so they can be compared. The angle means nothing.
+function targetSvg(s: Shot, max: number, step: number) {
+  const NS = "http://www.w3.org/2000/svg", R = 92;
+  const add = (p: Element, tag: string, at: Record<string, string | number>, text?: string) => {
+    const e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(at)) e.setAttribute(k, String(v));
+    if (text) e.textContent = text;
+    p.append(e);
+    return e;
+  };
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "-100 -100 200 200");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", `${s.label}. Average miss: ours ${pct(s.ours)}, ${s.name} ${pct(s.other)}.`);
+  const rings = Math.round(max / step);
+  for (let i = rings; i > 0; i--) add(svg, "circle", { r: (R * i) / rings, class: i % 2 ? "ring odd" : "ring" });
+  for (let i = 1; i <= rings; i++) add(svg, "text", { x: 0, y: -(R * i) / rings + 11, class: "ring-no" }, `${i * step}%`);
+  add(svg, "circle", { r: 3.5, class: "bull" });
+  const shot = (miss: number, deg: number, cls: string) => {
+    const r = (R * miss) / max, a = (deg * Math.PI) / 180;
+    const x = r * Math.cos(a), y = r * Math.sin(a);
+    const g = add(svg, "g", { class: `shot ${cls}`, style: `--fx:${(Math.cos(a) * 130).toFixed(0)}px;--fy:${(Math.sin(a) * 130).toFixed(0)}px` });
+    add(svg, "line", { x1: 0, y1: 0, x2: x, y2: y, class: `reach ${cls}` });
+    svg.append(g);   // marker sits on top of its line
+    if (cls === "ours") add(g, "circle", { cx: x, cy: y, r: 7 });
+    else add(g, "rect", { x: x - 6, y: y - 6, width: 12, height: 12, transform: `rotate(45 ${x} ${y})` });
+  };
+  shot(s.other, 150, "other");
+  shot(s.ours, 30, "ours");
+  return svg;
+}
+
 function renderAccuracy(bt: any) {
   const box = $("acc");
   box.replaceChildren();
   $("acc-title").textContent = `How accurate is our ${kind} forecast?`;
-  const card = (label: string, big: string, sub: string) => {
-    const c = el("div", undefined, "card");
-    c.append(el("div", label, "label"), el("div", big, "big"), el("div", sub, "sub"));
-    box.append(c);
-  };
+  const shots: Shot[] = [];
+  const closer = (a: number, b: number) => (a < b ? "We were closer." : a > b ? "The IESO was closer." : "A tie.");
+  const vsLazy = (a: number, b: number) => `Our miss is ${((1 - a / b) * 100).toFixed(0)}% smaller than the lazy guess.`;
   const ex = $("acc-explain");
   if (bt?.honest) {
     // Fair test: every forecast hour used weather exactly as old as it would be live.
-    const h = bt.honest_12m, w = bt.winner;
-    const ours = h[w]?.mae, lazy = h.persistence?.mae;
-    card("Past 12 months: our miss", pct(ours),
-      `Lazy guess missed by ${pct(lazy)}. Ours is ${((1 - ours / lazy) * 100).toFixed(0)}% smaller.`);
+    const h = bt.honest_12m, ours = h[bt.winner]?.mae, lazy = h.persistence?.mae;
+    if (ours != null && lazy != null) shots.push({ label: "Past 12 months", ours, other: lazy, name: NAMES.persistence, say: vsLazy(ours, lazy) });
     const v = bt.vs_ieso?.summary;
-    if (v?.ours && v?.ieso) {
-      const who = v.ours.mae < v.ieso.mae ? "We were closer." : v.ours.mae > v.ieso.mae ? "The IESO was closer." : "A tie.";
-      card(`Last ${bt.vs_ieso.days} days: us vs IESO`, `${pct(v.ours.mae)} vs ${pct(v.ieso.mae)}`, `Same 48 hours, both made at 6 AM. ${who}`);
-    }
+    if (v?.ours && v?.ieso) shots.push({ label: `Last ${bt.vs_ieso.days} days of the test`, ours: v.ours.mae, other: v.ieso.mae, name: NAMES.ieso, say: `${closer(v.ours.mae, v.ieso.mae)} Same 48 hours, both made at 6 AM.` });
     ex.textContent = "Fair test: we replayed every day as if live. Each forecast only used weather forecasts that were available at 6 AM that day, and a model that only learned from earlier months. Head to head with the IESO covers the last month only, because the IESO deletes its old forecasts after about 30 days."
       + (kind === "solar" ? " Night hours (always zero) count too, which makes every number look a bit smaller." : "");
   } else if (bt?.overall_12m) {
     ex.textContent = "Us vs the IESO is scored live only (see Call it and the full scoreboard).";
     const o = bt.overall_12m;
-    const better = (1 - o.ours / o.persistence) * 100;
-    card("Past 12 months: our miss", pct(o.ours),
-      `Lazy guess missed by ${pct(o.persistence)}. Ours is ${better.toFixed(0)}% smaller.`);
-  } else {
-    card("Past 12 months", "loading", "Year test results are not published yet.");
+    shots.push({ label: "Past 12 months", ours: o.ours, other: o.persistence, name: NAMES.persistence, say: vsLazy(o.ours, o.persistence) });
   }
-  const live = board?.by_lead?.[kind];
-  if (live?.days_scored) {
-    const s = live.all.summary;
-    card(`Live: ${live.days_scored} finished forecast${live.days_scored === 1 ? "" : "s"}`,
-      `${pct(s.ours?.mae)} vs ${pct(s.ieso?.mae)}`, "Our miss vs the IESO's, scored on real data after launch.");
-  } else {
-    const m = (board?.matches ?? []).slice(-1)[0];
-    const k = m?.[kind];
-    card("Live since launch",
-      k?.ours_mae != null ? `${pct(k.ours_mae)} vs ${pct(k.ieso_mae)}` : "starting",
-      k?.ours_mae != null ? `Our miss vs the IESO's so far (${k.hours_scored} of 48 hours scored).`
-        : "The first live match started Dec 19, 2026. Scores come in every hour.");
+  const live = board?.by_lead?.[kind], s = live?.all?.summary;
+  if (live?.days_scored && s?.ours?.mae != null && s?.ieso?.mae != null) {
+    const n = live.days_scored;
+    shots.push({ label: `Live: ${n} finished forecast${n === 1 ? "" : "s"}`, ours: s.ours.mae, other: s.ieso.mae, name: NAMES.ieso,
+      say: closer(s.ours.mae, s.ieso.mae) + (n < 10 ? " Too few so far to say who is better." : "") });
+  }
+  if (!shots.length) box.append(el("p", "Test results are not published yet.", "muted"));
+  const worst = Math.max(...shots.flatMap((x) => [x.ours, x.other]), 1);
+  const step = worst <= 10 ? 2 : worst <= 25 ? 5 : 10;
+  const max = Math.ceil(worst / step) * step;
+  for (const x of shots) {
+    const c = el("div", undefined, "target");
+    const nums = el("div", undefined, "nums");
+    const num = (cls: string, name: string, v: number) => {
+      const d = el("div", undefined, cls);
+      d.append(el("b", pct(v)), el("span", name));
+      nums.append(d);
+    };
+    num("ours", NAMES.ours, x.ours);
+    num("other", x.name, x.other);
+    c.append(el("h3", x.label), targetSvg(x, max, step), nums, el("p", x.say));
+    box.append(c);
   }
   $("acc-note").textContent = bt?.range ? `Year test: ${bt.range[0]} to ${bt.range[1]}.` : "";
 }
+
+// Bars and darts wait until they are on screen, then move once.
+const seen = new IntersectionObserver((es) => es.forEach((e) => {
+  if (e.isIntersecting) { e.target.classList.add("go"); seen.unobserve(e.target); }
+}), { rootMargin: "0px 0px -20% 0px" });
+["glance", "acc"].forEach((id) => seen.observe($(id)));
 
 const daySec = (d: string) => Date.parse(`${d}T17:00:00Z`) / 1000;   // noon in Toronto
 function rolling(a: (number | null)[], n = 7) {
@@ -627,8 +691,11 @@ function renderBacktest(bt: any) {
   showAt(charts[charts.length - 1], xs[xs.length - 1]);
 }
 
-let resizeTimer = 0;
+// Width only: phones fire "resize" on every scroll, when the address bar hides.
+let resizeTimer = 0, lastWidth = innerWidth;
 addEventListener("resize", () => {
+  if (innerWidth === lastWidth) return;
+  lastWidth = innerWidth;
   clearTimeout(resizeTimer);
   resizeTimer = window.setTimeout(() => latest && render(), 200);
 });
