@@ -1,6 +1,6 @@
 """Draws the dark-mode stars for the home page photo from a real star catalogue.
 
-Usage: python tools/stars/make_stars.py stars.8.json public/photos/clouds-4000.webp public/photos
+Usage: python tools/stars/make_stars.py stars.8.json public/photos/clouds-4000.webp src/data/stars.svg
 stars.8.json comes from the npm package d3-celestial (BSD-3), built from the Hipparcos catalogue (XHIP).
 
 Scene: the sky over Toronto on the night after the photo was taken (June 27, 2026).
@@ -91,13 +91,15 @@ def main(catalogue, photo, out):
         r = max(1.7, 9.5 - 1.55 * m) if m < 5 else 1.7
         alpha = min(1, 1.15 - 0.1 * m) * c
         colour = "#cfdcff" if bv[i] < 0.15 else "#f6f5ff" if bv[i] < 0.75 else "#ffeccf" if bv[i] < 1.3 else "#ffd9ae"
-        layers[0 if m < 4 else 1 if m < 6.5 else 2] += f'<circle cx="{x[i]:.0f}" cy="{y[i]:.0f}" r="{r:.1f}" fill="{colour}" opacity="{alpha:.2f}"/>'
+        # Naked-eye stars twinkle. Pace and start come from the catalogue number, so reruns match.
+        tw = f' class="tw" style="--t:{2.4 + ids[i] % 37 / 10:.1f}s;--d:-{ids[i] % 53 / 10:.1f}s"' if m < 6.5 else ""
+        layers[0 if m < 4 else 1 if m < 6.5 else 2] += f'<circle cx="{x[i]:.0f}" cy="{y[i]:.0f}" r="{r:.1f}" fill="{colour}" opacity="{alpha:.2f}"{tw}/>'
         n += 1
         if m < 4.2:
             print("HIP", ids[i], "mag", m, round(x[i]), round(y[i]))
-    for k, body in enumerate(layers, 1):
-        with open(f"{out}/stars-{k}.svg", "w") as f:
-            f.write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">{body}</svg>\n')
+    groups = "".join(f'<g class="l{k}">{body}</g>' for k, body in enumerate(layers, 1))
+    with open(out, "w") as f:   # same crop as the photo: centred, bottom edge kept
+        f.write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMax slice">{groups}</svg>\n')
     print(n, "stars")
 
 

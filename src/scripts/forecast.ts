@@ -18,7 +18,7 @@ function readColours() {
 addEventListener("themechange", () => { readColours(); if (latest) { render(); renderPoll(); } });
 addEventListener("comfortchange", () => { readColours(); if (latest) render(); });
 const NAMES: Record<string, string> = {
-  ours: "Our forecast", ieso: "IESO forecast", persistence: "Lazy guess",
+  ours: "Our forecast", ieso: "IESO forecast",
   lightgbm: "LightGBM", regression: "Regression",
 };
 
@@ -299,13 +299,12 @@ function renderScore() {
   const t = $("score-table");
   t.replaceChildren();
   const head = el("tr");
-  ["Forecast", "Period", "MAE", "RMSE", "Skill"].forEach((h) => head.append(el("th", h)));
+  ["Forecast", "Period", "MAE", "RMSE"].forEach((h) => head.append(el("th", h)));
   t.append(head);
   const row = (name: string, period: string, s: any) => {
     if (!s) return;
     const r = el("tr");
-    r.append(el("td", name), el("td", period), el("td", pct(s.mae)), el("td", pct(s.rmse)),
-      el("td", s.skill_vs_persistence == null ? "baseline" : s.skill_vs_persistence.toFixed(2)));
+    r.append(el("td", name), el("td", period), el("td", pct(s.mae)), el("td", pct(s.rmse)));
     t.append(r);
   };
   const live = board?.by_lead?.[kind];
@@ -314,13 +313,11 @@ function renderScore() {
     const p = `live, ${live.days_scored} day${live.days_scored === 1 ? "" : "s"}`;
     row(NAMES.ours, p, s.ours);
     row(NAMES.ieso, p, s.ieso);
-    row(NAMES.persistence, p, s.persistence);
   }
   const bt = k.backtest;
   const per = `test ${k.backtest_test[0]} to ${k.backtest_test[1]}`;
   row(`${NAMES.lightgbm}${k.shown_model === "lightgbm" ? " (shown)" : ""}`, per, bt.lightgbm);
   row(`${NAMES.regression}${k.shown_model === "regression" ? " (shown)" : ""}`, per, bt.regression);
-  row(NAMES.persistence, per, bt.persistence);
 
   // MAE by forecast hour: live if we have it, else backtest
   const lead = live?.days_scored ? live.all.by_lead : null;
@@ -333,8 +330,8 @@ function renderScore() {
   note.textContent = `Live, over ${live.days_scored} finished forecasts. Hour 1 is the first hour after 6:00.`;
   const xs = lead.map((r: any) => r.lead);
   const s = (n: string) => lead.map((r: any) => r[`${n}_mae`] ?? null);
-  fillTable($("lead-table"), ["Forecast hour", NAMES.ours, NAMES.ieso, NAMES.persistence],
-    xs.map((x: number, i: number) => [String(x), pct(s("ours")[i]), pct(s("ieso")[i]), pct(s("persistence")[i])]));
+  fillTable($("lead-table"), ["Forecast hour", NAMES.ours, NAMES.ieso],
+    xs.map((x: number, i: number) => [String(x), pct(s("ours")[i]), pct(s("ieso")[i])]));
   charts.push(new uPlot({
     width: width("lead-chart"), height: 260,
     scales: { x: { time: false }, y: { range: (_u, _lo, hi) => [0, Math.max(hi * 1.1, 1)] } },
@@ -346,9 +343,8 @@ function renderScore() {
       { label: "Hour" },
       { label: NAMES.ours, stroke: C.ours, width: 2, value: (_u, v) => pct(v) },
       { label: NAMES.ieso, stroke: C.ieso, width: 2, dash: [6, 4], value: (_u, v) => pct(v) },
-      { label: NAMES.persistence, stroke: C.base, width: 2, dash: [2, 4], value: (_u, v) => pct(v) },
     ],
-  }, [xs, s("ours"), s("ieso"), s("persistence")] as uPlot.AlignedData, $("lead-chart")));
+  }, [xs, s("ours"), s("ieso")] as uPlot.AlignedData, $("lead-chart")));
 }
 
 function renderMatches() {
@@ -516,7 +512,7 @@ function plainInput(name: string): string {
 
 // ---------------------------------------------------------------- accuracy (year test + live)
 
-type Shot = { label: string; ours: number; other: number; name: string; say: string };
+type Shot = { label: string; ours: number; ieso?: number; say: string };
 
 // A target: the centre is what really happened, and each marker's distance from it is the average miss.
 // All targets of one energy type share one scale, so they can be compared. The angle means nothing.
@@ -532,7 +528,7 @@ function targetSvg(s: Shot, max: number, step: number) {
   const svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", "-100 -100 200 200");
   svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", `${s.label}. Average miss: ours ${pct(s.ours)}, ${s.name} ${pct(s.other)}.`);
+  svg.setAttribute("aria-label", `${s.label}. Average miss: ours ${pct(s.ours)}${s.ieso == null ? "" : `, IESO ${pct(s.ieso)}`}.`);
   const rings = Math.round(max / step);
   for (let i = rings; i > 0; i--) add(svg, "circle", { r: (R * i) / rings, class: i % 2 ? "ring odd" : "ring" });
   for (let i = 1; i <= rings; i++) add(svg, "text", { x: 0, y: -(R * i) / rings + 11, class: "ring-no" }, `${i * step}%`);
@@ -546,7 +542,7 @@ function targetSvg(s: Shot, max: number, step: number) {
     if (cls === "ours") add(g, "circle", { cx: x, cy: y, r: 7 });
     else add(g, "rect", { x: x - 6, y: y - 6, width: 12, height: 12, transform: `rotate(45 ${x} ${y})` });
   };
-  shot(s.other, 150, "other");
+  if (s.ieso != null) shot(s.ieso, 150, "other");
   shot(s.ours, 30, "ours");
   return svg;
 }
@@ -557,30 +553,30 @@ function renderAccuracy(bt: any) {
   $("acc-title").textContent = `How accurate is our ${kind} forecast?`;
   const shots: Shot[] = [];
   const closer = (a: number, b: number) => (a < b ? "We were closer." : a > b ? "The IESO was closer." : "A tie.");
-  const vsLazy = (a: number, b: number) => `Our miss is ${((1 - a / b) * 100).toFixed(0)}% smaller than the lazy guess.`;
+  const YEAR = "Our average miss over a full year. The IESO deletes its old forecasts, so there is no year to compare with.";
   const ex = $("acc-explain");
   if (bt?.honest) {
     // Fair test: every forecast hour used weather exactly as old as it would be live.
-    const h = bt.honest_12m, ours = h[bt.winner]?.mae, lazy = h.persistence?.mae;
-    if (ours != null && lazy != null) shots.push({ label: "Past 12 months", ours, other: lazy, name: NAMES.persistence, say: vsLazy(ours, lazy) });
+    const h = bt.honest_12m, ours = h[bt.winner]?.mae;
+    if (ours != null) shots.push({ label: "Past 12 months", ours, say: YEAR });
     const v = bt.vs_ieso?.summary;
-    if (v?.ours && v?.ieso) shots.push({ label: `Last ${bt.vs_ieso.days} days of the test`, ours: v.ours.mae, other: v.ieso.mae, name: NAMES.ieso, say: `${closer(v.ours.mae, v.ieso.mae)} Same 48 hours, both made at 6 AM.` });
+    if (v?.ours && v?.ieso) shots.push({ label: `Last ${bt.vs_ieso.days} days of the test`, ours: v.ours.mae, ieso: v.ieso.mae, say: `${closer(v.ours.mae, v.ieso.mae)} Same 48 hours, both made at 6 AM.` });
     ex.textContent = "Fair test: we replayed every day as if live. Each forecast only used weather forecasts that were available at 6 AM that day, and a model that only learned from earlier months. Head to head with the IESO covers the last month only, because the IESO deletes its old forecasts after about 30 days."
       + (kind === "solar" ? " Night hours (always zero) count too, which makes every number look a bit smaller." : "");
   } else if (bt?.overall_12m) {
     ex.textContent = "Us vs the IESO is scored live only (see Call it and the full scoreboard).";
     const o = bt.overall_12m;
-    shots.push({ label: "Past 12 months", ours: o.ours, other: o.persistence, name: NAMES.persistence, say: vsLazy(o.ours, o.persistence) });
+    shots.push({ label: "Past 12 months", ours: o.ours, say: YEAR });
   }
   const live = board?.by_lead?.[kind], s = live?.all?.summary;
   if (live?.days_scored && s?.ours?.mae != null && s?.ieso?.mae != null) {
     const n = live.days_scored;
-    shots.push({ label: `Live: ${n} finished forecast${n === 1 ? "" : "s"}`, ours: s.ours.mae, other: s.ieso.mae, name: NAMES.ieso,
+    shots.push({ label: `Live: ${n} finished forecast${n === 1 ? "" : "s"}`, ours: s.ours.mae, ieso: s.ieso.mae,
       say: closer(s.ours.mae, s.ieso.mae) + (n < 10 ? " Too few so far to say who is better." : "") });
   }
   if (!shots.length) box.append(el("p", "Test results are not published yet.", "muted"));
-  const worst = Math.max(...shots.flatMap((x) => [x.ours, x.other]), 1);
-  const step = worst <= 10 ? 2 : worst <= 25 ? 5 : 10;
+  const worst = Math.max(...shots.flatMap((x) => [x.ours, x.ieso ?? 0]), 1);
+  const step = worst <= 5 ? 1 : worst <= 10 ? 2 : worst <= 25 ? 5 : 10;
   const max = Math.ceil(worst / step) * step;
   for (const x of shots) {
     const c = el("div", undefined, "target");
@@ -591,7 +587,7 @@ function renderAccuracy(bt: any) {
       nums.append(d);
     };
     num("ours", NAMES.ours, x.ours);
-    num("other", x.name, x.other);
+    if (x.ieso != null) num("other", NAMES.ieso, x.ieso);
     c.append(el("h3", x.label), targetSvg(x, max, step), nums, el("p", x.say));
     box.append(c);
   }
@@ -627,15 +623,15 @@ function renderDaily(bt: any) {
   const d = bt.daily_mae;
   const xs = d.dates.map(daySec);
   const ieso = bt.honest ? d.ieso : [];
-  const o = stats(d.ours), l = stats(d.persistence);
-  $("daily-words").textContent = !o ? "" : `Our forecast missed by ${pct(o.avg)} of full capacity on an average day${l ? `, and the lazy guess by ${pct(l.avg)}` : ""}. `
+  const o = stats(d.ours);
+  $("daily-words").textContent = !o ? "" : `Our forecast missed by ${pct(o.avg)} of full capacity on an average day. `
     + `Our best day was ${pct(d.ours[o.lo])} (${d.dates[o.lo]}) and our worst was ${pct(d.ours[o.hi])} (${d.dates[o.hi]}).`
     + (kind === "solar" ? " Daylight hours only, so these misses are bigger than the all-hours number below." : "");
   // A row per month: 365 daily rows would be no easier to read than the chart.
   const months = [...new Set<string>(d.dates.map((x: string) => x.slice(0, 7)))];
   const avg = (a: (number | null)[], m: string) => stats(d.dates.map((x: string, i: number) => (x.startsWith(m) ? a[i] : null)))?.avg;
-  fillTable($("daily-table"), ["Month", "Our miss", "IESO miss", "Lazy guess miss"],
-    months.reverse().map((m) => [m, pct(avg(d.ours, m)), pct(avg(ieso, m)), pct(avg(d.persistence, m))]));
+  fillTable($("daily-table"), ["Month", "Our miss", "IESO miss"],
+    months.reverse().map((m) => [m, pct(avg(d.ours, m)), pct(avg(ieso, m))]));
   charts.push(new uPlot({
     width: width("daily-chart"), height: narrow() ? 240 : 280,
     cursor: { y: false, points: { size: 8 } },
@@ -645,10 +641,9 @@ function renderDaily(bt: any) {
       { value: (_u, v) => (v == null ? "" : new Date(v * 1000).toLocaleDateString("en-CA", { timeZone: TZ, month: "short", day: "numeric", year: "numeric" })) },
       { label: "Ours", stroke: C.ours, width: 3, value: (_u, v) => pct(v) },
       { label: "IESO", stroke: C.ieso, width: 2.5, dash: [8, 5], value: (_u, v) => pct(v) },
-      { label: "Lazy guess", stroke: C.base, width: 2.5, dash: [3, 4], value: (_u, v) => pct(v) },
     ],
     hooks: { draw: [axisLines] },
-  }, [xs, rolling(d.ours), rolling(bt.honest ? d.ieso : []), rolling(d.persistence)] as uPlot.AlignedData, box));
+  }, [xs, rolling(d.ours), rolling(bt.honest ? d.ieso : [])] as uPlot.AlignedData, box));
   showAt(charts[charts.length - 1], xs[xs.length - 1]);
 }
 

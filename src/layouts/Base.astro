@@ -43,7 +43,9 @@ const isCur = (t: { keys: string[] }) => (current && t.keys.includes(current) ? 
       var comfort = JSON.parse(localStorage.getItem("wtf.comfort.v1") || "{}");
       if (comfort.text === "large" || comfort.text === "xl") root.dataset.text = comfort.text;
       if (comfort.contrast) root.dataset.contrast = "high";
-      if (comfort.still) root.dataset.motion = "off";
+      // Motion: the visitor's own choice here wins; otherwise the device's "reduce motion" setting (Windows: Animation effects) decides.
+      var motion = comfort.motion || (comfort.still ? "off" : "");
+      root.dataset.motion = motion || (matchMedia("(prefers-reduced-motion: reduce)").matches ? "off" : "on");
     } catch (e) {}
     // Logo snaps together on the first page of a visit, not on every click.
     try { if (!sessionStorage.getItem("seen")) { document.documentElement.classList.add("snap"); sessionStorage.setItem("seen", "1");
@@ -132,6 +134,8 @@ const isCur = (t: { keys: string[] }) => (current && t.keys.includes(current) ? 
       // Comfort settings: text size, contrast, motion. Applied before paint by the script in <head>.
       var btn = document.getElementById("comfort-btn"), box = document.getElementById("comfort"), root = document.documentElement;
       var radios = box.querySelectorAll('[name="c-text"]'), con = document.getElementById("c-contrast"), still = document.getElementById("c-still");
+      var motion = "";   // set only once the visitor has touched "Stop animations"
+      try { var c = JSON.parse(localStorage.getItem("wtf.comfort.v1") || "{}"); motion = c.motion || (c.still ? "off" : ""); } catch (e) {}
       radios.forEach(function (r) { r.checked = r.value === (root.dataset.text || ""); });
       con.checked = root.dataset.contrast === "high";
       still.checked = root.dataset.motion === "off";
@@ -140,10 +144,11 @@ const isCur = (t: { keys: string[] }) => (current && t.keys.includes(current) ? 
       document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !box.hidden) { open(false); btn.focus(); } });
       document.addEventListener("click", function (e) { if (!box.hidden && !e.target.closest(".comfort")) open(false); });
       function set(key, val) { if (val) root.dataset[key] = val; else delete root.dataset[key]; }
-      box.addEventListener("change", function () {
+      box.addEventListener("change", function (e) {
         var text = box.querySelector('[name="c-text"]:checked').value;
-        set("text", text); set("contrast", con.checked && "high"); set("motion", still.checked && "off");
-        try { localStorage.setItem("wtf.comfort.v1", JSON.stringify({ text: text, contrast: con.checked, still: still.checked })); } catch (e) {}
+        set("text", text); set("contrast", con.checked && "high");
+        if (e.target === still) { motion = still.checked ? "off" : "on"; root.dataset.motion = motion; }
+        try { localStorage.setItem("wtf.comfort.v1", JSON.stringify({ text: text, contrast: con.checked, motion: motion })); } catch (e) {}
         window.dispatchEvent(new Event("comfortchange"));
       });
     })();
