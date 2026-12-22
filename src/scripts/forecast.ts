@@ -1,5 +1,6 @@
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
+import { chartFont, fillTable, stats, textScale } from "./chart-kit.ts";
 
 type Kind = "wind" | "solar";
 
@@ -15,6 +16,7 @@ function readColours() {
   });
 }
 addEventListener("themechange", () => { readColours(); if (latest) { render(); renderPoll(); } });
+addEventListener("comfortchange", () => { readColours(); if (latest) render(); });
 const NAMES: Record<string, string> = {
   ours: "Our forecast", ieso: "IESO forecast", persistence: "Lazy guess",
   lightgbm: "LightGBM", regression: "Regression",
@@ -204,10 +206,10 @@ function localSplits(_u: uPlot, _ax: number, min: number, max: number) {
 }
 
 function axes(yLabel: string): uPlot.Axis[] {
-  const base = { stroke: C.axis, grid: { stroke: C.grid, width: 1 }, ticks: { stroke: C.grid, width: 1 }, font: "12px Digits, 'Atkinson Hyperlegible', sans-serif" };
+  const base = { stroke: C.axis, grid: { stroke: C.grid, width: 1 }, ticks: { stroke: C.grid, width: 1 }, font: chartFont() };
   return [
     { ...base, splits: localSplits, values: (_u, ts) => ts.map(xLabel) },
-    { ...base, size: narrow() ? 44 : 56, space: 28, values: (_u, vs) => vs.map((v) => v.toLocaleString("en-CA")) },
+    { ...base, size: (narrow() ? 44 : 56) * textScale(), space: 28, values: (_u, vs) => vs.map((v) => v.toLocaleString("en-CA")) },
   ];
 }
 
@@ -253,9 +255,9 @@ function renderMainChart(k: any) {
         ctx.save();
         ctx.fillStyle = C.grid; ctx.globalAlpha = 0.35;
         ctx.fillRect(fx, u.bbox.top, u.bbox.left + u.bbox.width - fx, u.bbox.height);
-        ctx.globalAlpha = 1; ctx.fillStyle = C.axis; ctx.font = `${12 * dpr}px 'Atkinson Hyperlegible', sans-serif`;
-        ctx.textAlign = "right"; ctx.fillText("happened  ", fx, u.bbox.top + 14 * dpr);
-        ctx.textAlign = "left"; ctx.fillText("  forecast", fx, u.bbox.top + 14 * dpr);
+        ctx.globalAlpha = 1; ctx.fillStyle = C.axis; ctx.font = `${12 * dpr * textScale()}px 'Atkinson Hyperlegible', sans-serif`;
+        ctx.textAlign = "right"; ctx.fillText("happened  ", fx, u.bbox.top + 14 * dpr * textScale());
+        ctx.textAlign = "left"; ctx.fillText("  forecast", fx, u.bbox.top + 14 * dpr * textScale());
         ctx.restore();
         // "now" line, so the reader sees where forecast meets reality
         const x = u.valToPos(now, "x", true);
@@ -272,6 +274,11 @@ function renderMainChart(k: any) {
   charts.push(u);
   // default readout: the latest hour with a real Actual value
   showAt(u, xs[lastIdx(actual)]);
+
+  const mine = stats(k.ours_mw), theirs = stats(k.ieso_mw);
+  $("chart-words").textContent = !mine ? "" : `Over the next 2 days we expect ${fmtMW(mine.avg)} on average. `
+    + `The high is ${fmtMW(k.ours_mw[mine.hi])} (${fmtTime(k.times[mine.hi])}) and the low is ${fmtMW(k.ours_mw[mine.lo])} (${fmtTime(k.times[mine.lo])}).`
+    + (theirs ? ` The IESO expects ${fmtMW(theirs.avg)} on average.` : "");
 
   const t = $("chart-table");
   t.replaceChildren();
@@ -320,18 +327,20 @@ function renderScore() {
   const note = $("lead-note");
   if (!lead) {
     note.textContent = "The live chart by forecast hour appears after the first full 48 hour forecast is scored (about 2 days after launch).";
-    $("lead-chart").replaceChildren();
+    $("lead-chart").replaceChildren(); $("lead-table").replaceChildren();
     return;
   }
   note.textContent = `Live, over ${live.days_scored} finished forecasts. Hour 1 is the first hour after 6:00.`;
   const xs = lead.map((r: any) => r.lead);
   const s = (n: string) => lead.map((r: any) => r[`${n}_mae`] ?? null);
+  fillTable($("lead-table"), ["Forecast hour", NAMES.ours, NAMES.ieso, NAMES.persistence],
+    xs.map((x: number, i: number) => [String(x), pct(s("ours")[i]), pct(s("ieso")[i]), pct(s("persistence")[i])]));
   charts.push(new uPlot({
     width: width("lead-chart"), height: 260,
     scales: { x: { time: false }, y: { range: (_u, _lo, hi) => [0, Math.max(hi * 1.1, 1)] } },
     axes: [
-      { stroke: C.axis, grid: { stroke: C.grid }, ticks: { stroke: C.grid }, font: "12px Digits, 'Atkinson Hyperlegible', sans-serif", label: "Forecast hour", labelFont: "12px Digits, 'Atkinson Hyperlegible', sans-serif", incrs: [1, 3, 6, 12], space: 40, values: (_u, vs) => vs.map((v) => String(v)) },
-      { stroke: C.axis, grid: { stroke: C.grid }, ticks: { stroke: C.grid }, font: "12px Digits, 'Atkinson Hyperlegible', sans-serif", label: "MAE, % of capacity", labelFont: "12px Digits, 'Atkinson Hyperlegible', sans-serif", size: 60 },
+      { stroke: C.axis, grid: { stroke: C.grid }, ticks: { stroke: C.grid }, font: chartFont(), label: "Forecast hour", labelFont: chartFont(), incrs: [1, 3, 6, 12], space: 40, values: (_u, vs) => vs.map((v) => String(v)) },
+      { stroke: C.axis, grid: { stroke: C.grid }, ticks: { stroke: C.grid }, font: chartFont(), label: "MAE, % of capacity", labelFont: chartFont(), size: 60 * textScale() },
     ],
     series: [
       { label: "Hour" },
@@ -604,10 +613,10 @@ function rolling(a: (number | null)[], n = 7) {
 }
 
 function dateAxes(yLabel: string, yFmt: (v: number) => string): uPlot.Axis[] {
-  const base = { stroke: C.axis, grid: { stroke: C.grid, width: 1 }, ticks: { stroke: C.grid, width: 1 }, font: "12px Digits, 'Atkinson Hyperlegible', sans-serif" };
+  const base = { stroke: C.axis, grid: { stroke: C.grid, width: 1 }, ticks: { stroke: C.grid, width: 1 }, font: chartFont() };
   return [
     { ...base, space: 60, values: (_u, ts) => ts.map((t) => new Date(t * 1000).toLocaleDateString("en-CA", { timeZone: TZ, month: "short", day: "numeric" })) },
-    { ...base, size: narrow() ? 44 : 56, space: 28, values: (_u, vs) => vs.map(yFmt) },
+    { ...base, size: (narrow() ? 44 : 56) * textScale(), space: 28, values: (_u, vs) => vs.map(yFmt) },
   ];
 }
 
@@ -617,6 +626,16 @@ function renderDaily(bt: any) {
   if (!bt?.daily_mae) return;
   const d = bt.daily_mae;
   const xs = d.dates.map(daySec);
+  const ieso = bt.honest ? d.ieso : [];
+  const o = stats(d.ours), l = stats(d.persistence);
+  $("daily-words").textContent = !o ? "" : `Our forecast missed by ${pct(o.avg)} of full capacity on an average day${l ? `, and the lazy guess by ${pct(l.avg)}` : ""}. `
+    + `Our best day was ${pct(d.ours[o.lo])} (${d.dates[o.lo]}) and our worst was ${pct(d.ours[o.hi])} (${d.dates[o.hi]}).`
+    + (kind === "solar" ? " Daylight hours only, so these misses are bigger than the all-hours number below." : "");
+  // A row per month: 365 daily rows would be no easier to read than the chart.
+  const months = [...new Set<string>(d.dates.map((x: string) => x.slice(0, 7)))];
+  const avg = (a: (number | null)[], m: string) => stats(d.dates.map((x: string, i: number) => (x.startsWith(m) ? a[i] : null)))?.avg;
+  fillTable($("daily-table"), ["Month", "Our miss", "IESO miss", "Lazy guess miss"],
+    months.reverse().map((m) => [m, pct(avg(d.ours, m)), pct(avg(ieso, m)), pct(avg(d.persistence, m))]));
   charts.push(new uPlot({
     width: width("daily-chart"), height: narrow() ? 240 : 280,
     cursor: { y: false, points: { size: 8 } },
@@ -645,6 +664,17 @@ function renderBacktest(bt: any) {
   for (let i = from; i < n; i++) xs.push(t0 + i * h.step_s);
   const cut = (a: (number | null)[]) => a.slice(from).map((v) => (v == null ? null : v * 100));
   $("bt-title").textContent = `${cap(kind)}: forecast vs Actual, hour by hour (% of full capacity)`;
+  const act = cut(h.actual), our = cut(h.ours);
+  const gap = stats(act.map((v, i) => (v == null || our[i] == null ? null : Math.abs(v - our[i]!)))), real = stats(act);
+  const span = range === 7 ? "week" : range === 30 ? "month" : "year";
+  $("bt-words").textContent = !gap || !real ? "" : `In the last ${span} of the test, the farms ran at ${pct(real.avg, 0)} of full capacity on average, `
+    + `anywhere from ${pct(act[real.lo], 0)} to ${pct(act[real.hi], 0)}. Our forecast was off by ${pct(gap.avg)} on average.`;
+  // A row per day (Toronto), averaged.
+  const iesoCut = cut(bt.honest ? h.ieso : []), days = new Map<string, number[]>();
+  xs.forEach((x, i) => { const day = new Date(x * 1000).toLocaleDateString("en-CA", { timeZone: TZ }); days.set(day, [...(days.get(day) ?? []), i]); });
+  const mean = (a: (number | null)[], ix: number[]) => pct(stats(ix.map((i) => a[i]))?.avg, 0);
+  fillTable($("bt-table"), ["Day (average)", "Actual", NAMES.ours, NAMES.ieso],
+    [...days].reverse().map(([day, ix]) => [day, mean(act, ix), mean(our, ix), mean(iesoCut, ix)]));
   charts.push(new uPlot({
     width: width("bt-chart"), height: narrow() ? 280 : 320,
     cursor: { y: false, points: { size: 8 } },

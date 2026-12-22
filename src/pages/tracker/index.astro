@@ -44,11 +44,16 @@ import refurb from "../../data/refurb.json";
           <button class="btn" data-range="years" aria-pressed="false">Since 2019</button>
         </div>
       </div>
-      <div id="chart" style="width:100%"></div>
+      <p class="words" id="chart-words"></p>
+      <div id="chart" style="width:100%" aria-hidden="true"></div>
       <figcaption class="legend">
         <span><i class="sw out"></i>Power made</span>
         <span><i class="sw full"></i><span id="lg-full">Most it could make</span></span>
       </figcaption>
+      <details class="as-table">
+        <summary>Show as a table</summary>
+        <div class="table-wrap"><table id="chart-table"></table></div>
+      </details>
     </figure>
 
     <section class="reactors">
@@ -155,6 +160,9 @@ import refurb from "../../data/refurb.json";
     .stats { grid-template-columns: repeat(2, 1fr); }
     .stat b { font-size: 1.1rem; }
   }
+  .chart-card .words { margin: 0 0.75rem 0.6rem; font-size: 0.95rem; max-width: 60rem; }
+  .chart-card .as-table { border: 0; background: none; margin: 0; padding: 0.3rem 0.75rem; font-size: 0.88rem; }
+  .chart-card .as-table .table-wrap { max-height: 22rem; overflow: auto; }
 </style>
 
 <script>

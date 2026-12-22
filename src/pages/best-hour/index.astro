@@ -1,0 +1,97 @@
+---
+import Base from "../../layouts/Base.astro";
+import prices from "../../data/prices.json";
+const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-CA", { year: "numeric", month: "long", day: "numeric" });
+---
+<Base title="Best hour to use power" description="The cleanest and cheapest hours to use electricity in Ontario, today and tomorrow." current="tools">
+  <p class="muted crumb">Best hour <span class="badge">not yet expert reviewed</span></p>
+  <h1>Best hour to use power</h1>
+  <p class="lede">Running the laundry or charging a car? These are the 3 hours in a row when Ontario plans to burn the least gas, and the 3 hours that cost you the least.</p>
+
+  <fieldset class="plan">
+    <legend>Your price plan <span class="muted">(it's on your bill)</span></legend>
+    <label><input type="radio" name="plan" value="tou" checked /><span>Time-of-Use</span></label>
+    <label><input type="radio" name="plan" value="ulo" /><span>Ultra-Low Overnight</span></label>
+    <label><input type="radio" name="plan" value="tiered" /><span>Tiered</span></label>
+  </fieldset>
+
+  <div id="days" class="days" aria-live="polite"><p>Loading the newest plan…</p></div>
+  <p class="muted" id="stamp"></p>
+
+  <section>
+    <h2>Does it work?</h2>
+    <p id="score">Loading the score…</p>
+    <details>
+      <summary>See the last 14 picks</summary>
+      <div class="table-wrap"><table id="picks"></table></div>
+    </details>
+  </section>
+
+  <section>
+    <details>
+      <summary>Why less gas means cleaner</summary>
+      <p>Ontario's power comes mostly from nuclear, hydro, gas, wind and solar. Of those, gas is the one that burns fuel and gives off carbon dioxide while it runs. So an hour with a smaller share of gas is a cleaner hour.</p>
+    </details>
+    <details>
+      <summary>How we pick</summary>
+      <ul>
+        <li>The IESO, which runs Ontario's grid, publishes how much power it plans to get from each source, hour by hour. Tomorrow's plan usually comes out in the early afternoon.</li>
+        <li><strong>Cleanest</strong> is the 3 hours in a row with the lowest planned share of gas.</li>
+        <li><strong>Cheapest</strong> is the 3 hours in a row with the lowest price on your plan. If several tie, we show the one with the least gas.</li>
+        <li>For the score, we lock each day's cleanest pick from the first plan published the day before. Then we compare it with what really ran.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>Limits</summary>
+      <ul>
+        <li id="bias">Plans change. Real gas use often ends up higher than planned.</li>
+        <li>The gain is small, because some gas runs in most hours.</li>
+        <li>This ranks the average mix on the grid. It can't tell you which power plant turns up when you plug something in. That is called marginal emissions, and it is harder to know.</li>
+        <li>Grid power plants only. Rooftop solar and power bought from neighbours are left out.</li>
+        <li>Prices are for electricity only. Delivery, HST and the Ontario Electricity Rebate are not included. On Tiered, we show the first-tier price.</li>
+      </ul>
+    </details>
+    <p class="muted src">Sources: <a href="https://reports-public.ieso.ca/public/Adequacy3/">IESO Adequacy report</a> (plan), <a href="https://reports-public.ieso.ca/public/GenOutputbyFuelHourly/">IESO output by fuel</a> (what really ran), <a href={prices.url}>{prices.source} prices</a> and <a href={prices.holidays_url}>holidays</a> (prices from {day(prices.from)}, checked {day(prices.checked)}). Data: <a href="/data/besthour/latest.json">latest.json</a>, <a href="/data/besthour/picks.json">picks.json</a>. Educational only.</p>
+  </section>
+</Base>
+
+<style is:global>
+  .crumb { margin: 0; }
+  .lede { font-size: 1.1rem; }
+  .plan { border: 0; padding: 0; margin: 1.5rem 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .plan legend { font-weight: 700; padding: 0; margin-bottom: 0.4rem; }
+  .plan legend .muted { font-weight: 400; }
+  .plan label { cursor: pointer; }
+  .plan input { position: absolute; opacity: 0; }
+  .plan span { white-space: nowrap; }
+  .plan label > span { display: block; padding: 0.45rem 0.9rem; border: 1px solid var(--line); border-radius: 8px; font-size: 0.9rem; }
+  .plan label:hover > span { border-color: var(--text); }
+  .plan input:checked + span { background: var(--text); color: var(--base); border-color: var(--text); font-weight: 700; }
+  .plan input:focus-visible + span { outline: 3px solid var(--e); outline-offset: 2px; }
+
+  .days { --gasc: var(--gas, #c4552d); display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .day { border: 1px solid var(--line); border-radius: 14px; padding: 1.1rem 1.2rem; background: var(--panel); }
+  .day h2 { margin: 0 0 0.8rem; font-size: 1.15rem; }
+  .day h2 span { color: var(--neutral); font-weight: 400; }
+  .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin: 0 0 1.1rem; min-height: 7rem; align-content: start; }
+  .answers.one { grid-template-columns: 1fr; }
+  .ans dt { font-size: 0.9rem; font-weight: 700; display: flex; align-items: center; gap: 0.4rem; }
+  .ans dt i { width: 0.9rem; height: 0.4rem; border-radius: 2px; background: var(--c); }
+  .ans dd { margin: 0; }
+  .ans .t { font-family: var(--head); font-weight: 700; font-size: clamp(1.25rem, 2.4vw, 1.6rem); line-height: 1.15; margin: 0.15rem 0; }
+  .ans .s { color: var(--neutral); font-size: 0.88rem; }
+  .bars { display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px; height: 120px; align-items: end; border-bottom: 1px solid var(--off); }
+  .bars i { background: var(--gasc); opacity: 0.45; border-radius: 2px 2px 0 0; min-height: 1px; }
+  .bars i.past { opacity: 0.15; }
+  .marks { display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px; margin-top: 4px; row-gap: 3px; }
+  .marks i { height: 6px; border-radius: 3px; background: var(--c); }
+  .ticks { display: grid; grid-template-columns: repeat(4, 1fr); font-size: 0.78rem; color: var(--neutral); margin-top: 0.3rem; }
+  .cap { font-size: 0.88rem; margin: 0.7rem 0 0.3rem; }
+  .day details { border: 0; padding: 0; margin: 0; background: none; font-size: 0.88rem; }
+  .src { font-size: 0.85rem; max-width: none; }
+  @media (max-width: 52rem) { .days { grid-template-columns: minmax(0, 1fr); } .answers { min-height: 0; } }
+</style>
+
+<script>
+  import "../../scripts/besthour.ts";
+</script>

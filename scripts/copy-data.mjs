@@ -2,6 +2,7 @@
 import { mkdirSync, copyFileSync, existsSync } from "node:fs";
 
 const files = {
+  besthour: ["latest.json", "picks.json"],
   forecaster: ["latest.json", "scoreboard.json"],
   tracker: ["latest.json", "monthly.json", "mix.json"],
 };

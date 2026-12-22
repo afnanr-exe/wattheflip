@@ -22,7 +22,8 @@ import FuelIcon from "../../components/FuelIcon.astro";
 
     <div data-panel="next">
       <h2 id="chart-title">Wind forecast</h2>
-      <div class="chart-box"><div id="chart" style="width:100%"></div></div>
+      <p id="chart-words"></p>
+      <div class="chart-box" aria-hidden="true"><div id="chart" style="width:100%"></div></div>
       <p class="muted">The shaded part is the new forecast. The plain part already happened. MW = megawatts, basically how much power is flowing.</p>
       <details>
         <summary>Show this chart as a table</summary>
@@ -37,13 +38,23 @@ import FuelIcon from "../../components/FuelIcon.astro";
         <button class="btn" data-range="30" aria-pressed="true">Month</button>
         <button class="btn" data-range="365" aria-pressed="false">Year</button>
       </div>
-      <div class="chart-box"><div id="bt-chart" style="width:100%"></div></div>
+      <p id="bt-words"></p>
+      <div class="chart-box" aria-hidden="true"><div id="bt-chart" style="width:100%"></div></div>
+      <details>
+        <summary>Show this chart as a table</summary>
+        <div class="table-wrap tall"><table id="bt-table"></table></div>
+      </details>
       <p class="muted">A fair test: for each month, the model learned only from earlier data, then predicted that month blind.</p>
     </div>
 
     <div data-panel="miss" hidden>
       <h2 id="daily-title">Daily miss over the past year</h2>
-      <div class="chart-box"><div id="daily-chart" style="width:100%"></div></div>
+      <p id="daily-words"></p>
+      <div class="chart-box" aria-hidden="true"><div id="daily-chart" style="width:100%"></div></div>
+      <details>
+        <summary>Show this chart as a table</summary>
+        <div class="table-wrap tall"><table id="daily-table"></table></div>
+      </details>
       <p class="muted">Each point is one day's average miss (7 day average, to smooth the noise). Lower is better. The IESO line covers only the last month, because the IESO deletes older forecasts.</p>
     </div>
 
@@ -95,7 +106,11 @@ import FuelIcon from "../../components/FuelIcon.astro";
     <div class="table-wrap"><table id="score-table"></table></div>
     <h3 id="lead-title">Live miss by forecast hour</h3>
     <p class="muted" id="lead-note"></p>
-    <div class="chart-box"><div id="lead-chart" style="width:100%"></div></div>
+    <div class="chart-box" aria-hidden="true"><div id="lead-chart" style="width:100%"></div></div>
+      <details>
+        <summary>Show this chart as a table</summary>
+        <div class="table-wrap tall"><table id="lead-table"></table></div>
+      </details>
     <h3>Recent matches</h3>
     <div class="table-wrap"><table id="matches-table"></table></div>
   </details>

@@ -1,6 +1,7 @@
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
 import refurb from "../data/refurb.json";
+import { chartFont, fillTable, stats, textScale } from "./chart-kit.ts";
 
 const TZ = "America/Toronto";
 const ORDER = ["Bruce", "Darlington", "Pickering"];
@@ -266,16 +267,42 @@ function series() {
   return { xs: months.map((m) => Date.UTC(+m.slice(0, 4), +m.slice(5) - 1, 15) / 1000), out, full, monthly: true, excl: false };
 }
 
+/** The chart in one or two sentences, and as a table. */
+function renderWords(d: ReturnType<typeof series>) {
+  const when = (i: number) => d.monthly
+    ? new Date(d.xs[i] * 1000).toLocaleString("en-CA", { timeZone: "UTC", month: "long", year: "numeric" })
+    : fmtTime(d.xs[i] * 1000);
+  const u = ordered().find((x) => x.id === reactor);
+  const who = u ? name(u) : station === "All" ? "Ontario's reactors" : `${station}'s reactors`;
+  const idx = d.out.map((_, i) => i).filter((i) => d.out[i] != null);
+  let text = "No numbers for this period.";
+  const st = stats(d.out);
+  if (st) {
+    const { lo, hi, avg } = st, last = idx[idx.length - 1];
+    const span = d.monthly ? `Since ${when(idx[0])}` : "Over the last 7 days";
+    if (d.out[hi]! < 1) text = `${span}, ${who} made no power.`;
+    else {
+      text = `${span}, ${who} made ${fmtMW(avg)} on average. `
+        + `The low was ${fmtMW(d.out[lo])} (${when(lo)}) and the high was ${fmtMW(d.out[hi])} (${when(hi)}). `
+        + `The newest ${d.monthly ? "month" : "hour"} is ${fmtMW(d.out[last])}.`;
+    }
+  }
+  $("chart-words").textContent = text;
+  fillTable($("chart-table"), [d.monthly ? "Month (average)" : "Hour ending (Toronto)", "Power made", "Most it could make"],
+    idx.slice().reverse().map((i) => [when(i), fmtMW(d.out[i]), fmtMW(d.full[i])]));
+}
+
 function renderChart() {
   chart?.destroy();
   const d = series();
+  renderWords(d);
   $("lg-full").textContent = d.excl ? "Most it could make (reactors not in refurbishment)" : "Most it could make";
   const w = Math.max(280, $("chart").clientWidth);
   const small = w < 520;
   const fmtX = d.monthly
     ? (t: number) => new Date(t * 1000).toLocaleString("en-CA", { timeZone: "UTC", year: "numeric" })
     : (t: number) => fmtDay(t * 1000);
-  const base = { stroke: css("--neutral"), grid: { stroke: css("--line"), width: 1 }, ticks: { show: false }, font: "12px Digits, 'Atkinson Hyperlegible', system-ui, sans-serif" };
+  const base = { stroke: css("--neutral"), grid: { stroke: css("--line"), width: 1 }, ticks: { show: false }, font: chartFont() };
   const step = reactor ? 200 : 1000;
   chart = new uPlot({
     width: w, height: small ? 240 : 320,
@@ -284,7 +311,7 @@ function renderChart() {
     scales: { x: { time: true }, y: { range: (_u, _lo, hi) => [0, Math.max(step, Math.ceil((hi * 1.08) / step) * step)] } },
     axes: [
       { ...base, space: small ? 60 : 80, incrs: d.monthly ? [86400 * 365, 86400 * 730, 86400 * 1095] : [86400, 86400 * 2], values: (_u, ts) => ts.map(fmtX) },
-      { ...base, size: small ? 48 : 60, values: (_u, vs) => vs.map((v) => (v >= 1000 ? `${v / 1000}k` : `${v}`)) },
+      { ...base, size: (small ? 48 : 60) * textScale(), values: (_u, vs) => vs.map((v) => (v >= 1000 ? `${v / 1000}k` : `${v}`)) },
     ],
     series: [
       {},
@@ -320,5 +347,6 @@ function showReadout(text: string | null) {
 let t = 0;
 addEventListener("resize", () => { clearTimeout(t); t = window.setTimeout(() => latest && renderChart(), 200); });
 addEventListener("themechange", () => latest && renderChart());
+addEventListener("comfortchange", () => latest && renderChart());
 
 load();
