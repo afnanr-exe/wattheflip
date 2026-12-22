@@ -33,6 +33,10 @@ jobs:
       PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The newest commit on the branch, not the one that queued this run. A run that waited
+          # behind another one would otherwise start from old data and clash with it below.
+          ref: ${{ github.ref }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -93,8 +97,9 @@ jobs:
           if git diff --cached --quiet; then
             echo "Nothing new"
           else
-            git commit -q -m "Data update $(TZ=EST date '+%F %H:00') EST"
-            git pull --rebase -q
+            git commit -q -m "Data update $(TZ=EST5 date '+%F %H:00') EST"
+            # If a data file still clashes, keep the one just made ("theirs" during a rebase).
+            git pull --rebase -q -X theirs
             git push -q
           fi
 
