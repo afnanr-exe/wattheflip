@@ -105,6 +105,17 @@ code { font-family: ui-monospace, monospace; background: var(--sunk); padding: 0
 /* Dark mode: the mouth stays black and the teeth are white, like the light-mode logo. */
 html[data-theme="dark"] .wordmark .tt .mouth { fill: #000; }
 html[data-theme="dark"] .wordmark .tt .teeth { fill: #fff; }
+/* Logo motion. .snap is set in Base.astro on the first page of a visit only. */
+.wordmark .tt { overflow: visible; }
+.wordmark .jaw { transform-origin: 30px 26px; }
+.snap .wordmark .tl { animation: snap-l 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) 0.2s both; }
+.snap .wordmark .tr { animation: snap-r 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) 0.45s both; }
+.snap .wordmark .jaw { animation: snap-jaw 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) 0.9s both; }
+.wordmark:hover .jaw, .wordmark:focus-visible .jaw, .wordmark:active .jaw { animation: talk 0.5s ease-in-out 4; }
+@keyframes snap-l { from { transform: translate(-34px, -14px) rotate(-25deg); opacity: 0; } }
+@keyframes snap-r { from { transform: translate(34px, -14px) rotate(25deg); opacity: 0; } }
+@keyframes snap-jaw { from { transform: scale(0); } }
+@keyframes talk { 50% { transform: scaleY(0.5); } }
 .top .tabs-e { width: min(100%, 72rem); margin: 0 auto; padding: 0 1rem; display: flex; gap: 0.25rem; overflow-x: auto; }
 .tab { font-family: var(--head); font-weight: 600; font-size: 0.95rem; padding: 0.7rem 0.85rem 0.6rem; color: var(--neutral);
        text-decoration: none; border-bottom: 3px solid transparent; white-space: nowrap; display: inline-flex; align-items: center; gap: 0.45rem; }

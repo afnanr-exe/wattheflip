@@ -37,6 +37,10 @@ const isCur = (t: { keys: string[] }) => (current && t.keys.includes(current) ? 
   <script is:inline>
     // Set the theme before the page paints, so there is no flash. Saved in this browser only.
     try { if (localStorage.getItem("theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+    // Logo snaps together on the first page of a visit, not on every click.
+    try { if (!sessionStorage.getItem("seen")) { document.documentElement.classList.add("snap"); sessionStorage.setItem("seen", "1");
+      // Drop the class once it has played, or it would replay after every hover.
+      addEventListener("load", function () { setTimeout(function () { document.documentElement.classList.remove("snap"); }, 2000); }); } } catch (e) {}
   </script>
 </head>
 <body data-energy={energy}>

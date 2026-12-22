@@ -24,6 +24,8 @@ const groups = [
   <section class="hero">
     <!-- Afnan's own photo, cropped, with its location data removed -->
     <img class="hero-pic" src="/photos/skyline-2268.webp" srcset="/photos/skyline-1400.webp 1400w, /photos/skyline-2268.webp 2268w" sizes="max(100vw, 80rem)" width="2268" height="1140" alt="" fetchpriority="high" />
+    <!-- Drawn window lights, lined up with the photo. They fade in, one layer after another, in dark mode. -->
+    {[1, 2, 3].map((n) => <img class={`hero-pic lights l${n}`} src={`/photos/skyline-lights-${n}.webp`} width="2268" height="1140" alt="" />)}
     <div class="wrap hero-in">
       <div class="hero-say">
         <h1>Wat the flip is Ontario power all about?! <span>No more wondering where you get your power from when you flip a switch.</span></h1>
@@ -86,9 +88,16 @@ const groups = [
   /* Hero: photo under a night-purple tint in both themes, so the energy colours glow and text stays readable. Colours here are the dark theme's. */
   .hero { --nuc: #3e9a4c; --wind: #3d8fd1; --sol: #e3b23c; --hyd: #6f7fd6; --gas: #d9703f; --off: #8d86b0;
           background: #1a1630; color: #f4f1fb; position: relative; isolation: isolate; overflow: hidden; }
-  .hero-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% bottom; z-index: -2; }
-  .hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, #15121fd9 0, #15121fa6 55%, #15121f1f 82%, #15121f40 100%); transition: background-color 0.6s; }
-  :global(html[data-theme="dark"]) .hero::after { background-color: #0d0a1899; }
+  .hero-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% bottom; z-index: -3; }
+  .hero::after { content: ""; position: absolute; inset: 0; z-index: -2; background: linear-gradient(180deg, #15121fd9 0, #15121fa6 55%, #15121f1f 82%, #15121f40 100%); transition: background-color 0.6s; }
+  /* Flip the switch: day turns to night, then the city lights come on. */
+  .hero-pic:not(.lights) { transition: filter 1s; }
+  .lights { z-index: -1; opacity: 0; transition: opacity 0.35s; }
+  :global(html[data-theme="dark"]) .hero-pic:not(.lights) { filter: brightness(0.42) saturate(0.7); }
+  :global(html[data-theme="dark"]) .hero::after { background-color: #14144a73; }
+  :global(html[data-theme="dark"]) .lights { opacity: 1; transition: opacity 0.5s 0.6s; }
+  :global(html[data-theme="dark"]) .l2 { transition-delay: 1s; }
+  :global(html[data-theme="dark"]) .l3 { transition-delay: 1.4s; }
   .hero-in { display: grid; grid-template-columns: 1.25fr 1fr; gap: 3rem; align-items: center; padding-top: 3.2rem; padding-bottom: 11.5rem; }
   .hero h1 { font-size: clamp(2.3rem, 5.4vw, 3.9rem); font-weight: 800; line-height: 1.02; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
   .hero h1 span { display: block; font-size: clamp(1.15rem, 2vw, 1.45rem); font-weight: 400; line-height: 1.35; letter-spacing: 0; margin-top: 1.1rem; color: #fff; max-width: 28em; }
@@ -148,7 +157,7 @@ const groups = [
   const sync = () => sw.setAttribute("aria-checked", String(lit()));
   sync();
   sw.addEventListener("click", () => document.getElementById("theme")!.click());
-  addEventListener("themechange", () => { sync(); say.textContent = lit() ? "Lights on." : "Lights off."; });
+  addEventListener("themechange", () => { sync(); say.textContent = lit() ? "Good morning, Toronto." : "Good night, Toronto."; });
 
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     // Count the big number up once.
