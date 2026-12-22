@@ -12,15 +12,10 @@ import Base from "../../layouts/Base.astro";
       <div class="big">Ontario Nuclear Tracker</div>
       <div class="sub">Hourly output for every reactor at Bruce, Darlington and Pickering.</div>
     </a>
-    <a class="card go" href="/forecast/?kind=wind" style="--c:var(--wind)">
-      <div class="label">Wind · next 2 days</div>
-      <div class="big">Wind forecast</div>
+    <a class="card go" href="/forecast/" style="--c:var(--wind)">
+      <div class="label">Wind and solar · next 2 days</div>
+      <div class="big">Wind and solar forecast</div>
       <div class="sub">My model vs the IESO's forecast vs what really happened.</div>
-    </a>
-    <a class="card go" href="/forecast/?kind=solar" style="--c:var(--sol)">
-      <div class="label">Solar · next 2 days</div>
-      <div class="big">Solar forecast</div>
-      <div class="sub">Same scoreboard, for sunshine.</div>
     </a>
   </div>
 </Base>

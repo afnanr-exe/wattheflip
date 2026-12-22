@@ -1,0 +1,101 @@
+---
+// One chart, six tabs. Each tab has a short plain-English story on the left and its chart on the right.
+// The chart is drawn by src/scripts/power.ts.
+import FuelIcon from "./FuelIcon.astro";
+import { fuels } from "../data/fuels";
+interface Props { share: Record<string, number> }
+const { share } = Astro.props;
+const pc = (v: number) => (v > 0 && v < 0.01 ? "<1%" : `${Math.round(v * 100)}%`);
+const views = [{ key: "all", label: "All power", c: "var(--text)" }, ...fuels];
+---
+<div class="pc" id="power">
+  <div class="pc-tabs" role="tablist" aria-label="Choose a power source">
+    {views.map((v, i) => (
+      <button type="button" role="tab" id={`pc-tab-${v.key}`} data-view={v.key} style={`--c:${v.c}`} aria-controls="pc-panel" aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1}>{v.label}</button>
+    ))}
+  </div>
+  <div class="pc-panel" id="pc-panel" role="tabpanel" aria-labelledby="pc-tab-all">
+    <div class="pc-story" data-story="all">
+      <h3>Five sources make almost all of it</h3>
+      <ul class="pc-list">
+        {fuels.map((f) => <li style={`--c:${f.c}`}><FuelIcon fuel={f.key} />{f.label}<b>{pc(share[f.key])}</b></li>)}
+      </ul>
+      <p class="pc-of">Share of our power over the past year</p>
+    </div>
+    {fuels.map((f) => (
+      <div class="pc-story" data-story={f.key} style={`--c:${f.c}`} hidden>
+        <FuelIcon fuel={f.key} />
+        <h3>{f.label}</h3>
+        <b class="pc-big">{pc(share[f.key])}</b>
+        <p class="pc-of">of our power over the past year</p>
+        <p>{f.text}</p>
+      </div>
+    ))}
+    <div class="pc-chart">
+    <h4 id="pc-title">Loading the chart…</h4>
+    <p class="pc-sub" id="pc-sub"></p>
+    <ul class="pc-key" id="pc-key"></ul>
+    <div class="pc-plot" id="pc-plot"></div>
+    <div class="pc-foot">
+      <a id="pc-more" href="/tracker/" hidden></a>
+      <details>
+        <summary>Show as a table</summary>
+        <div class="table-wrap"><table id="pc-table"></table></div>
+      </details>
+    </div>
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  .pc { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); overflow: hidden; }
+  .pc-tabs { display: flex; background: var(--sunk); border-bottom: 1px solid var(--line); }
+  .pc-tabs button { flex: 1 1 0; font: 600 1rem/1.2 var(--head); color: var(--neutral); background: none; border: 0; border-top: 4px solid transparent;
+                    padding: 0.85rem 0.6rem 0.95rem; cursor: pointer; }
+  .pc-tabs button + button { border-left: 1px solid var(--line); }
+  .pc-tabs button:hover { color: var(--text); }
+  .pc-tabs button[aria-selected="true"] { background: var(--panel); color: var(--text); border-top-color: var(--c, var(--text)); }
+  .pc-tabs button:focus-visible { outline-offset: -4px; }
+  .pc-story > .fi { width: 56px; height: 56px; }
+  .pc-story h3 { font-size: 1.5rem; font-weight: 700; margin: 0.6rem 0 0; line-height: 1.15; }
+  .pc-story p { margin: 0; line-height: 1.55; }
+  .pc-big { display: block; font: 800 4.4rem/1 var(--head); letter-spacing: -0.02em; margin: 0.3rem 0 0.4rem; }
+  .pc-story .pc-of { color: var(--neutral); font-size: 0.9rem; margin-bottom: 0.9rem; }
+  .pc-list { list-style: none; margin: 1rem 0; padding: 0; }
+  .pc-list li { display: flex; align-items: center; gap: 0.8rem; padding: 0.55rem 0; border-top: 1px solid var(--line); font-family: var(--head); font-weight: 600; font-size: 1.05rem; }
+  .pc-list .fi { width: 32px; height: 32px; }
+  .pc-list b { margin-left: auto; font-size: 1.5rem; font-weight: 800; }
+  .pc-chart { min-width: 0; }
+  .pc-panel { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 2.25rem; padding: 1.6rem 1.6rem 1.1rem; }
+  .pc-chart h4 { font-family: var(--head); font-size: 1.25rem; font-weight: 700; margin: 0; line-height: 1.2; }
+  .pc-sub { margin: 0.25rem 0 0.9rem; color: var(--neutral); font-size: 0.95rem; max-width: none; }
+  .pc-key { list-style: none; margin: 0 0 0.5rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 1.2rem; font-size: 0.88rem; min-height: 1.6rem; }
+  .pc-key li { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--neutral); }
+  .pc-key li b { color: var(--text); font-family: var(--head); font-variant-numeric: tabular-nums; }
+  .pc-key .when { flex-basis: 100%; color: var(--text); font-weight: 700; }
+  .pc-key i { width: 0.8rem; height: 0.8rem; border-radius: 3px; background: var(--c); }
+  .pc-key i.ln { height: 0; border-radius: 0; background: none; border-top: 3px solid var(--c); width: 1.2rem; }
+  .pc-key i.dash { border-top-style: dashed; }
+  .pc-plot { min-height: 340px; }
+  .pc-plot.draw .u-wrap { animation: pc-reveal 0.9s ease-out both; }
+  @keyframes pc-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  .pc-foot { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; align-items: baseline; margin-top: 0.4rem; }
+  .pc-foot > a { font-family: var(--head); font-weight: 600; }
+  .pc-foot details { border: 0; background: none; padding: 0; margin: 0; font-size: 0.88rem; }
+  .pc-foot details[open] { flex-basis: 100%; }
+  .pc-foot .table-wrap { max-height: 22rem; overflow: auto; }
+  @media (max-width: 52rem) {
+    .pc-panel { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  }
+  @media (max-width: 40rem) {
+    .pc-tabs { display: grid; grid-template-columns: repeat(3, 1fr); }
+    .pc-tabs button { font-size: 0.95rem; padding: 0.7rem 0.3rem 0.75rem; min-height: 44px; }
+    .pc-tabs button + button { border-left: 0; }
+    .pc-panel { padding: 1rem 0.75rem 0.75rem; }
+    .pc-plot { min-height: 280px; }
+  }
+</style>
+
+<script>
+  import "../scripts/power.ts";
+</script>
