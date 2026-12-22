@@ -1,7 +1,6 @@
 ---
 import CallIt from "../components/CallIt.astro";
 import Base from "../layouts/Base.astro";
-import FuelIcon from "../components/FuelIcon.astro";
 import PowerChart from "../components/PowerChart.astro";
 import data from "../data/companies.json";
 import { fuels, other } from "../data/fuels";
@@ -11,7 +10,6 @@ const last = mix.times.length - 1;
 const now = [...fuels, other].map((f) => ({ ...f, mw: (mix.mw as Record<string, (number | null)[]>)[f.key][last] ?? 0 }));
 const total = now.reduce((s, f) => s + f.mw, 0);
 const pc = (v: number) => (v > 0 && v < 0.01 ? "<1%" : `${Math.round(v * 100)}%`);
-const share = mix.year.share as Record<string, number>;
 const month = (m: string) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString("en-CA", { month: "long", year: "numeric" });
 const asOf = new Date(mix.last_hour_end_utc).toLocaleString("en-CA", { timeZone: "America/Toronto", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 // Industry in action: every company as a leaderboard-style row, grouped by type, with no rank numbers.
@@ -24,6 +22,8 @@ const groups = [
 ---
 <Base title="Wat the flip is Ontario power all about?!" description="No more wondering where you get your power from when you flip a switch. Live Ontario power data and 2-day wind and solar forecasts, in plain English." wide>
   <section class="hero">
+    <!-- Afnan's own photo, cropped, with its location data removed -->
+    <img class="hero-pic" src="/photos/skyline-2268.webp" srcset="/photos/skyline-1400.webp 1400w, /photos/skyline-2268.webp 2268w" sizes="max(100vw, 80rem)" width="2268" height="1140" alt="" fetchpriority="high" />
     <div class="wrap hero-in">
       <div class="hero-say">
         <h1>Wat the flip is Ontario power all about?! <span>No more wondering where you get your power from when you flip a switch.</span></h1>
@@ -46,23 +46,9 @@ const groups = [
 
   <section class="wrap band" aria-labelledby="src-h">
     <h2 id="src-h">Where our power comes from</h2>
-    <p class="lede">Almost all of it comes from five sources. The big number is each one's share over the past year.</p>
-    <ul class="fuels">
-      {fuels.map((f, i) => (
-        <li class="rise" style={`--c:${f.c};--i:${i}`}>
-          <FuelIcon fuel={f.key} />
-          <div class="f-top"><h3>{f.label}</h3><b>{pc(share[f.key])}</b></div>
-          <p>{f.text}</p>
-        </li>
-      ))}
-    </ul>
-    <p class="fine">Share of power from generators on the IESO grid, {month(mix.year.from)} to {month(mix.year.to)}. Leaves out rooftop solar and power bought from neighbours. Biofuel and other small sources made {pc(share.other)}.</p>
-  </section>
-
-  <section class="wrap band chart-band" aria-labelledby="chart-h">
-    <h2 id="chart-h">See it for yourself</h2>
-    <p class="lede">One chart. Pick a tab. Move over it, or tap it, to read any hour.</p>
-    <PowerChart />
+    <p class="lede">Pick a source. Read the short version, then see what it's doing.</p>
+    <PowerChart share={mix.year.share} />
+    <p class="fine">Shares cover generators on the IESO grid, {month(mix.year.from)} to {month(mix.year.to)}. They leave out rooftop solar and power bought from neighbours. Biofuel and other small sources made {pc(mix.year.share.other)}. Wind and solar charts are my forecasts. The rest show what really happened.</p>
   </section>
 
   <div class="wrap">
@@ -97,13 +83,17 @@ const groups = [
   .lede { font-size: 1.1rem; margin: 0.4rem 0 1.5rem; color: var(--neutral); max-width: none; }
   .fine { font-size: 0.8rem; color: var(--neutral); margin: 1rem 0 0; max-width: none; }
 
-  /* Hero: a night-purple band in both themes, so the energy colours glow. Colours here are the dark theme's. */
+  /* Hero: photo under a night-purple tint in both themes, so the energy colours glow and text stays readable. Colours here are the dark theme's. */
   .hero { --nuc: #3e9a4c; --wind: #3d8fd1; --sol: #e3b23c; --hyd: #6f7fd6; --gas: #d9703f; --off: #8d86b0;
-          background: #1a1630; color: #f4f1fb; border-bottom: 1px solid var(--line); }
-  .hero-in { display: grid; grid-template-columns: 1.25fr 1fr; gap: 3rem; align-items: center; padding-top: 4rem; padding-bottom: 4rem; }
+          background: #1a1630; color: #f4f1fb; position: relative; isolation: isolate; overflow: hidden; }
+  .hero-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% bottom; z-index: -2; }
+  .hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, #15121fd9 0, #15121fa6 55%, #15121f1f 82%, #15121f40 100%); transition: background-color 0.6s; }
+  :global(html[data-theme="dark"]) .hero::after { background-color: #0d0a1899; }
+  .hero-in { display: grid; grid-template-columns: 1.25fr 1fr; gap: 3rem; align-items: center; padding-top: 3.2rem; padding-bottom: 11.5rem; }
   .hero h1 { font-size: clamp(2.3rem, 5.4vw, 3.9rem); font-weight: 800; line-height: 1.02; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
-  .hero h1 span { display: block; font-size: clamp(1.15rem, 2vw, 1.45rem); font-weight: 400; line-height: 1.35; letter-spacing: 0; margin-top: 1.1rem; color: #cfc9e4; max-width: 28em; }
-  .flip { display: flex; align-items: center; gap: 1rem; margin-top: 1.75rem; font-family: var(--head); font-weight: 600; color: #cfc9e4; }
+  .hero h1 span { display: block; font-size: clamp(1.15rem, 2vw, 1.45rem); font-weight: 400; line-height: 1.35; letter-spacing: 0; margin-top: 1.1rem; color: #fff; max-width: 28em; }
+  .flip { display: flex; align-items: center; gap: 1rem; margin-top: 1.75rem; font-family: var(--head); font-weight: 600; color: #fff; }
+  .hero h1, .flip { text-shadow: 0 1px 14px #15121f; }
   /* a wall switch: it turns the whole site light or dark */
   .switch { width: 3.1rem; height: 4.7rem; padding: 0.5rem 0.75rem; border: 0; border-radius: 9px; background: #f4f1fb; cursor: pointer; flex: none;
             box-shadow: 0 0 0 0 transparent; transition: box-shadow 0.4s, background 0.4s; }
@@ -113,7 +103,7 @@ const groups = [
   .switch[aria-checked="false"] i { transform: scaleY(-1); }
   .switch:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
 
-  .now { background: #26213d; border-radius: 16px; padding: 1.5rem 1.6rem 1.3rem; }
+  .now { background: #1a1630e8; border-radius: 16px; padding: 1.5rem 1.6rem 1.3rem; }
   .now p { margin: 0; max-width: none; }
   .now-top { font-family: var(--head); font-weight: 600; color: #cfc9e4; }
   .now-num { font-family: var(--head); font-size: 1.5rem; font-weight: 600; line-height: 1.1; }
@@ -127,26 +117,7 @@ const groups = [
   .now li b { margin-left: auto; font-family: var(--head); font-size: 1.15rem; }
   .now .now-note { font-size: 0.78rem; color: #aaa3c4; margin-top: 1rem; }
 
-  .fuels { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.75rem; }
-  .fuels li { border-top: 4px solid var(--c); padding-top: 1.1rem; }
-  .f-top { margin-top: 0.8rem; }
-  .fuels h3 { margin: 0; font-size: 1.1rem; font-weight: 600; }
-  .fuels b { display: block; font-family: var(--head); font-size: 2.9rem; font-weight: 800; line-height: 1; letter-spacing: -0.02em; margin: 0.1rem 0 0.6rem; }
-  .fuels p { margin: 0; font-size: 0.92rem; line-height: 1.5; }
-
-  /* Fade up on scroll. Only hidden once the script is running, so nothing is lost without it. */
-  :global(.anim) .rise { opacity: 0; transform: translateY(14px); }
-  :global(.anim) .rise.in { opacity: 1; transform: none; transition: opacity 0.5s ease-out, transform 0.5s ease-out; transition-delay: calc(var(--i, 0) * 80ms); }
-
-  @media (max-width: 62rem) { .fuels { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); } }
-  @media (max-width: 52rem) { .hero-in { grid-template-columns: 1fr; gap: 2rem; padding-top: 2.5rem; padding-bottom: 2.5rem; } .band { padding-top: 2.5rem; } }
-  @media (max-width: 40rem) {
-    .fuels { grid-template-columns: 1fr; gap: 1.4rem; }
-    .fuels li { display: grid; grid-template-columns: 48px 1fr; gap: 0 1rem; }
-    .f-top { margin: 0; display: flex; justify-content: space-between; align-items: center; }
-    .fuels b { font-size: 2.2rem; margin: 0; }
-    .fuels p { grid-column: 1 / -1; margin-top: 0.5rem; }
-  }
+  @media (max-width: 52rem) { .hero-in { grid-template-columns: 1fr; gap: 2rem; padding-top: 2.5rem; padding-bottom: 9rem; } .band { padding-top: 2.5rem; } }
 
   /* "Industry in action": looks like a leaderboard, but rows have no rank numbers */
   .who { margin-top: 2rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 1rem 1.1rem; }
@@ -188,9 +159,5 @@ const groups = [
       if (p < 1) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
-    // Fade the fuel cards up as they scroll into view.
-    document.documentElement.classList.add("anim");
-    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.1 });
-    document.querySelectorAll(".rise").forEach((x) => io.observe(x));
   }
 </script>

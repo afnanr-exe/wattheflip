@@ -1,6 +1,6 @@
-// The home page's one chart. Four tabs share one plot area.
+// The home page's one chart. Six tabs share one plot area.
 //   all      stacked output by fuel, last 7 days        (data/tracker/mix.json)
-//   nuclear  nuclear output, last 7 days                (data/tracker/mix.json)
+//   nuclear, hydro, gas   real output, last 7 days      (data/tracker/mix.json)
 //   wind     my 2-day forecast vs the IESO vs actual    (data/forecaster/latest.json)
 //   solar    same, for solar
 // Only wind and solar are forecast. Nuclear, hydro and gas show what really happened.
@@ -8,7 +8,7 @@ import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
 import { fuels, other } from "../data/fuels";
 
-type View = "all" | "nuclear" | "wind" | "solar";
+type View = "all" | "nuclear" | "hydro" | "gas" | "wind" | "solar";
 type Vals = (number | null)[];
 interface Row { label: string; color: string; vals: Vals; mark?: "ln" | "dash" }
 interface Spec {
@@ -17,7 +17,7 @@ interface Spec {
 }
 
 const TZ = "America/Toronto";
-const VIEWS: View[] = ["all", "nuclear", "wind", "solar"];
+const VIEWS: View[] = ["all", "nuclear", "hydro", "gas", "wind", "solar"];
 const $ = (id: string) => document.getElementById(id)!;
 const el = (tag: string, text?: string, cls?: string) => {
   const e = document.createElement(tag);
@@ -37,14 +37,17 @@ let mix: any = null, fc: any = null;
 let chart: uPlot | null = null;
 
 function spec(v: View): Spec | null {
-  if (v === "all" || v === "nuclear") {
+  if (v !== "wind" && v !== "solar") {
     if (!mix) return null;
     const xs = mix.times.map(sec);
     const last = xs.length - 1;
-    if (v === "nuclear") {
-      return { title: "Nuclear power, last 7 days", sub: "Close to a flat line, because reactors run at a steady level day and night. Steps up or down are reactors changing output.",
-        more: ["/tracker/", "See every reactor"], xs, stacked: false, start: last,
-        rows: [{ label: "Nuclear", color: "var(--nuc)", vals: mix.mw.nuclear }] };
+    if (v !== "all") {
+      const f = fuels.find((x) => x.key === v)!;
+      const sub = { nuclear: "Close to a flat line, because reactors run at a steady level day and night.",
+        hydro: "It often rises in the day, when people use more power, and drops at night.",
+        gas: "It goes up and down to help match what people are using." }[v];
+      return { title: `${f.label} power made, last 7 days`, sub, more: v === "nuclear" ? ["/tracker/", "See every reactor"] : undefined,
+        xs, stacked: false, start: last, rows: [{ label: f.label, color: f.c, vals: mix.mw[v] }] };
     }
     return { title: "All of Ontario's power, last 7 days", sub: "Each colour is one source, stacked up to the total.", xs, stacked: true, start: last,
       rows: [...fuels, other].map((f) => ({ label: f.label, color: f.c, vals: mix.mw[f.key] })) };
@@ -155,6 +158,7 @@ function show(v: View, focus = false) {
     b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1;
     if (on && focus) b.focus();
   });
+  document.querySelectorAll<HTMLElement>("[data-story]").forEach((x) => { x.hidden = x.dataset.story !== v; });
   $("pc-panel").setAttribute("aria-labelledby", `pc-tab-${v}`);
   draw(true);
 }
