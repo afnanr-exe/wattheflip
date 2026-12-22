@@ -89,7 +89,8 @@ jobs:
             echo "Nothing new"
           else
             git commit -q -m "Data update $(TZ=EST date '+%F %H:00') EST"
-            git pull --rebase -q
+            # Two runs close together both rewrite the data files. Keep the newer data (this run's) instead of failing.
+            git pull --rebase -q -X theirs
             git push -q
           fi
 

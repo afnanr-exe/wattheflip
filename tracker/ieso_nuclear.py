@@ -31,6 +31,7 @@ IMO = {"n": "http://www.theIMO.com/schema"}
 FIRST_MONTH = (2019, 5)   # oldest month file IESO keeps public (checked 2026-12-19)
 
 ALL = "__ALL__"   # pseudo-generator: total output of every grid-connected generator, all fuels
+FUEL = "__FUEL__" # pseudo-generators: total output per fuel, e.g. "__FUEL__HYDRO"
 
 STATIONS = {"BRUCE": "Bruce", "DARLINGTON": "Darlington", "PICKERING": "Pickering"}
 
@@ -74,13 +75,17 @@ def parse_day_xml(content: bytes) -> tuple[Series, str | None]:
     created = root.findtext(".//n:CreatedAt", namespaces=IMO)
     out: Series = {}
     allsum: dict[int, float] = {}
+    fuels: dict[str, dict[int, float]] = {}
     for g in root.iterfind(".//n:Generator", IMO):
+        fuel = (g.findtext("n:FuelType", namespaces=IMO) or "").upper()
         for e in g.iterfind("n:Outputs/n:Output", IMO):
             v = e.findtext("n:EnergyMW", namespaces=IMO)
             if v not in (None, ""):
                 he = int(e.findtext("n:Hour", namespaces=IMO))
                 allsum[he] = allsum.get(he, 0.0) + float(v)
-        if (g.findtext("n:FuelType", namespaces=IMO) or "").upper() != "NUCLEAR":
+                by = fuels.setdefault(fuel, {})
+                by[he] = by.get(he, 0.0) + float(v)
+        if fuel != "NUCLEAR":
             continue
         name = g.findtext("n:GeneratorName", namespaces=IMO)
 
@@ -98,6 +103,8 @@ def parse_day_xml(content: bytes) -> tuple[Series, str | None]:
         for he in sorted(set(o) | set(c)):
             s[he_to_utc(day, he)] = (o.get(he), c.get(he))
     out[ALL] = {he_to_utc(day, he): (v, None) for he, v in allsum.items()}
+    for f, by in fuels.items():
+        out[FUEL + f] = {he_to_utc(day, he): (v, None) for he, v in by.items()}
     return out, created
 
 
@@ -112,6 +119,7 @@ def parse_month_csv(text: str) -> Series:
     out: Series = {}
     seen = set()
     allsum: dict[datetime, float] = {}
+    fuels: dict[str, dict[datetime, float]] = {}
     for row in csv.reader(io.StringIO(text)):
         if len(row) < 28 or row[3] not in ("Output", "Capability", "Available Capacity"):
             continue
@@ -121,11 +129,13 @@ def parse_month_csv(text: str) -> Series:
         seen.add(key)
         if row[3] == "Output":
             d0 = date.fromisoformat(row[0])
+            by = fuels.setdefault(row[2].strip().upper(), {})
             for h in range(24):
                 v = row[4 + h].strip()
                 if v != "":
                     t = he_to_utc(d0, h + 1)
                     allsum[t] = allsum.get(t, 0.0) + float(v)
+                    by[t] = by.get(t, 0.0) + float(v)
         if row[2] != "NUCLEAR":
             continue
         if row[3] not in ("Output", "Capability"):
@@ -142,6 +152,8 @@ def parse_month_csv(text: str) -> Series:
             pair[idx] = float(v)
             s[t] = (pair[0], pair[1])
     out[ALL] = {t: (v, None) for t, v in allsum.items()}
+    for f, by in fuels.items():
+        out[FUEL + f] = {t: (v, None) for t, v in by.items()}
     return out
 
 

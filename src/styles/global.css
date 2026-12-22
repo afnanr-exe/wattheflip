@@ -27,6 +27,7 @@
   --wind: #2f7fc1;  --wind-ink: #1f6aa8; --wind-tint: #dce9f5;
   --sol: #e3b23c;   --sol-ink: #8a6210;  --sol-tint: #f7e9c2;
   --hyd: #26357f;   --hyd-ink: #26357f;  --hyd-tint: #dde0f1;
+  --gas: #c4552d;   /* natural gas */
   /* construction and infrastructure (companies list): clay */
   --inf: #9a5b34;   --inf-ink: #844b28;  --inf-tint: #f2e3d8;
 
@@ -64,6 +65,7 @@ html[data-theme="dark"] {
   --wind: #3d8fd1; --wind-ink: #74b2e3; --wind-tint: #1b2a44;
   --sol: #e3b23c;  --sol-ink: #e3b23c;  --sol-tint: #362c25;
   --hyd: #6f7fd6;  --hyd-ink: #9aa6e8;  --hyd-tint: #252a52;
+  --gas: #d9703f;
   --inf: #c98a60;  --inf-ink: #dca27c;  --inf-tint: #33252a;
   --btn-text: #15121f;
   --c-ieso: #aaa3c4; --c-actual: #ece8f6; --c-base: #6c6590;
@@ -76,6 +78,7 @@ body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
 a { color: var(--e-ink); text-underline-offset: 3px; }
 a:hover { color: var(--text); }
 main { flex: 1; width: min(100%, 72rem); margin: 0 auto; padding: 1.75rem 1rem 3rem; }
+main.wide { width: 100%; padding: 0 0 3rem; }
 h1, h2, h3, .num { font-family: var(--head); letter-spacing: -0.01em; }
 h1 { font-size: clamp(1.8rem, 4.5vw, 2.6rem); line-height: 1.1; margin: 0.4rem 0; font-weight: 700; }
 h2 { font-size: 1.35rem; margin: 2.5rem 0 0.75rem; font-weight: 600; }
@@ -102,6 +105,17 @@ code { font-family: ui-monospace, monospace; background: var(--sunk); padding: 0
 /* Dark mode: the mouth stays black and the teeth are white, like the light-mode logo. */
 html[data-theme="dark"] .wordmark .tt .mouth { fill: #000; }
 html[data-theme="dark"] .wordmark .tt .teeth { fill: #fff; }
+/* Logo motion. .snap is set in Base.astro on the first page of a visit only. */
+.wordmark .tt { overflow: visible; }
+.wordmark .jaw { transform-origin: 30px 26px; }
+.snap .wordmark .tl { animation: snap-l 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) 0.2s both; }
+.snap .wordmark .tr { animation: snap-r 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) 0.45s both; }
+.snap .wordmark .jaw { animation: snap-jaw 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) 0.9s both; }
+.wordmark:hover .jaw, .wordmark:focus-visible .jaw, .wordmark:active .jaw { animation: talk 0.5s ease-in-out 4; }
+@keyframes snap-l { from { transform: translate(-34px, -14px) rotate(-25deg); opacity: 0; } }
+@keyframes snap-r { from { transform: translate(34px, -14px) rotate(25deg); opacity: 0; } }
+@keyframes snap-jaw { from { transform: scale(0); } }
+@keyframes talk { 50% { transform: scaleY(0.5); } }
 .top .tabs-e { width: min(100%, 72rem); margin: 0 auto; padding: 0 1rem; display: flex; gap: 0.25rem; overflow-x: auto; }
 .tab { font-family: var(--head); font-weight: 600; font-size: 0.95rem; padding: 0.7rem 0.85rem 0.6rem; color: var(--neutral);
        text-decoration: none; border-bottom: 3px solid transparent; white-space: nowrap; display: inline-flex; align-items: center; gap: 0.45rem; }

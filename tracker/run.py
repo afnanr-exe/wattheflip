@@ -5,6 +5,8 @@
 Writes (small files the website reads, committed to the repo):
 - data/tracker/latest.json   last 7 days, hourly, per unit, plus status now
 - data/tracker/monthly.json  monthly totals per unit since May 2019
+- data/tracker/mix.json      all fuels: last 7 days, hourly, plus each fuel's share of the
+                             last 12 full months (grid-connected generators only)
 
 Definitions (shown on the page too):
 - Reference rating = the unit's official net rating for that year: IAEA PRIS
@@ -59,7 +61,38 @@ def r0(v):
     return None if v is None else round(v)
 
 
-def build(today: date | None = None) -> tuple[dict, dict]:
+# Fuels shown on the site. Everything else IESO lists (BIOFUEL, OTHER) is added into "other".
+MIX = {"NUCLEAR": "nuclear", "HYDRO": "hydro", "GAS": "gas", "WIND": "wind", "SOLAR": "solar"}
+
+
+def build_mix(fuels: src.Series, times: list[datetime], last: datetime) -> dict:
+    """Output by fuel: hourly for `times`, and shares of the 12 full months before `last`'s month."""
+    keys = [*MIX.values(), "other"]
+    group: dict[str, dict[datetime, float]] = {k: {} for k in keys}
+    for f, s in fuels.items():
+        by = group[MIX.get(f, "other")]
+        for t, (o, _) in s.items():
+            if o is not None:
+                by[t] = by.get(t, 0.0) + o
+
+    e = last.astimezone(src.EST)
+    end = datetime(e.year, e.month, 1, tzinfo=src.EST)
+    begin = end.replace(year=end.year - 1)
+    # `t` is the END of an hour, so the first hour of a month ends just after midnight.
+    mwh = {k: sum(v for t, v in by.items() if begin < t <= end) for k, by in group.items()}
+    total = sum(mwh.values())
+    return {
+        "generated_utc": iso(datetime.now(timezone.utc)),
+        "last_hour_end_utc": iso(last),
+        "note": "IESO grid-connected generators only: no rooftop solar, no imports. Hourly MW. Hours are Eastern Standard Time, stored as UTC.",
+        "year": {"from": begin.strftime("%Y-%m"), "to": (end - timedelta(days=1)).strftime("%Y-%m"),
+                 "share": {k: round(v / total, 4) if total else None for k, v in mwh.items()}},
+        "times": [iso(t) for t in times],
+        "mw": {k: [r0(by.get(t)) for t in times] for k, by in group.items()},
+    }
+
+
+def build(today: date | None = None) -> tuple[dict, dict, dict]:
     now_est = datetime.now(src.EST)
     today = today or now_est.date()
 
@@ -73,6 +106,7 @@ def build(today: date | None = None) -> tuple[dict, dict]:
         created = c or created
 
     grid = series.pop(src.ALL, {})
+    fuels = {g[len(src.FUEL):]: series.pop(g) for g in list(series) if g.startswith(src.FUEL)}
     gens = sorted(series, key=lambda g: (src.unit_info(g)[0], src.unit_info(g)[1] or 0, g))
 
     # ---------------------------------------------------------------- monthly
@@ -186,15 +220,16 @@ def build(today: date | None = None) -> tuple[dict, dict]:
         "units": units,
         "ratings_source": {"name": ratings.SOURCE, "url": ratings.SOURCE_URL, "retrieved": ratings.RETRIEVED},
     }
-    return latest, monthly
+    return latest, monthly, build_mix(fuels, times, last)
 
 
 def main() -> None:
     argparse.ArgumentParser(description=__doc__).parse_args()
-    latest, monthly = build()
+    latest, monthly, mix = build()
     DATA.mkdir(parents=True, exist_ok=True)
     (DATA / "latest.json").write_text(json.dumps(latest, separators=(",", ":")))
     (DATA / "monthly.json").write_text(json.dumps(monthly, separators=(",", ":")))
+    (DATA / "mix.json").write_text(json.dumps(mix, separators=(",", ":")))
     total = sum(u["now_mw"] or 0 for u in latest["units"])
     print(f"tracker: {len(latest['units'])} units, {total:,} MW at {latest['last_hour_end_utc']}")
 
