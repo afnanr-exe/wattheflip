@@ -266,9 +266,40 @@ function series() {
   return { xs: months.map((m) => Date.UTC(+m.slice(0, 4), +m.slice(5) - 1, 15) / 1000), out, full, monthly: true, excl: false };
 }
 
+/** The chart in one or two sentences, and as a table. */
+function renderWords(d: ReturnType<typeof series>) {
+  const when = (i: number) => d.monthly
+    ? new Date(d.xs[i] * 1000).toLocaleString("en-CA", { timeZone: "UTC", month: "long", year: "numeric" })
+    : fmtTime(d.xs[i] * 1000);
+  const u = ordered().find((x) => x.id === reactor);
+  const who = u ? name(u) : station === "All" ? "Ontario's reactors" : `${station}'s reactors`;
+  const idx = d.out.map((_, i) => i).filter((i) => d.out[i] != null);
+  let text = "No numbers for this period.";
+  if (idx.length) {
+    const lo = idx.reduce((a, i) => (d.out[i]! < d.out[a]! ? i : a)), hi = idx.reduce((a, i) => (d.out[i]! > d.out[a]! ? i : a));
+    const avg = idx.reduce((s, i) => s + d.out[i]!, 0) / idx.length, last = idx[idx.length - 1];
+    const span = d.monthly ? `Since ${when(idx[0])}` : "Over the last 7 days";
+    if (d.out[hi]! < 1) text = `${span}, ${who} made no power.`;
+    else {
+      text = `${span}, ${who} made ${fmtMW(avg)} on average. `
+        + `The low was ${fmtMW(d.out[lo])} (${when(lo)}) and the high was ${fmtMW(d.out[hi])} (${when(hi)}). `
+        + `The newest ${d.monthly ? "month" : "hour"} is ${fmtMW(d.out[last])}.`;
+    }
+  }
+  $("chart-words").textContent = text;
+  const head = el("tr");
+  head.append(el("th", d.monthly ? "Month (average)" : "Hour ending (Toronto)"), el("th", "Power made"), el("th", "Most it could make"));
+  $("chart-table").replaceChildren(head, ...idx.slice().reverse().map((i) => {
+    const tr = el("tr");
+    tr.append(el("td", when(i)), el("td", fmtMW(d.out[i])), el("td", fmtMW(d.full[i])));
+    return tr;
+  }));
+}
+
 function renderChart() {
   chart?.destroy();
   const d = series();
+  renderWords(d);
   $("lg-full").textContent = d.excl ? "Most it could make (reactors not in refurbishment)" : "Most it could make";
   const w = Math.max(280, $("chart").clientWidth);
   const small = w < 520;

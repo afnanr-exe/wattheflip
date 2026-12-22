@@ -69,6 +69,11 @@ jobs:
           else
             python -m forecaster.run_daily
           fi
+      - name: Run best hour
+        # Same idea: a problem here must not block the other data.
+        if: always()
+        continue-on-error: true
+        run: python -m besthour.run
       # Save new weather downloads even if the run stops early. Skip when nothing new
       # was downloaded (most hourly runs), so caches don't pile up.
       - id: newfiles
@@ -84,7 +89,7 @@ jobs:
         run: |
           git config user.name "wattheflip-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/tracker data/forecaster
+          git add data/tracker data/forecaster data/besthour
           if git diff --cached --quiet; then
             echo "Nothing new"
           else
