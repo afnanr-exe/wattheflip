@@ -15,10 +15,11 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 LAT, LON = 43.7, -79.4                       # Toronto
-W, H = 4000, 1200                            # the cropped photo
+W, H = 4000, 1880                            # the cropped photo
 F = W / 2 / (18 / 69)                        # focal length in pixels
-CENTRE_ROW = 446                             # the full photo's centre, in crop rows
-HORIZON_ROW = 1450                           # just under the treetops
+FAINTEST = 7.3                               # magnitude: a camera would catch these, eyes stop near 6
+CENTRE_ROW = 1126                            # the full photo's centre, in crop rows
+HORIZON_ROW = 2130                           # just under the treetops
 NIGHTFALL = datetime(2026, 6, 28, 3, 0, tzinfo=timezone.utc)  # 11 PM June 27 in Toronto
 WHEN = NIGHTFALL + timedelta(hours=2)      # 1 AM June 28
 AZIMUTH = 186.0                               # degrees from north; see best_view()
@@ -85,7 +86,7 @@ def main(catalogue, photo, out):
     n = 0
     for i in np.flatnonzero(ok):
         c = clear[int(y[i]), int(x[i])]
-        if c < 0.15:
+        if c < 0.15 or mag[i] > FAINTEST:
             continue
         m = mag[i]
         r = max(1.7, 9.5 - 1.55 * m) if m < 5 else 1.7
