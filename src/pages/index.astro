@@ -22,10 +22,6 @@ const groups = [
 ---
 <Base title="Wat the flip is Ontario power all about?!" description="No more wondering where you get your power from when you flip a switch. Live Ontario power data and 2-day wind and solar forecasts, in plain English." wide>
   <section class="hero">
-    <!-- Afnan's own photo, cropped, with its location data removed -->
-    <img class="hero-pic" src="/photos/skyline-2268.webp" srcset="/photos/skyline-1400.webp 1400w, /photos/skyline-2268.webp 2268w" sizes="max(100vw, 80rem)" width="2268" height="1140" alt="" fetchpriority="high" />
-    <!-- Drawn window lights, lined up with the photo. They fade in, one layer after another, in dark mode. -->
-    {[1, 2, 3].map((n) => <img class={`hero-pic lights l${n}`} src={`/photos/skyline-lights-${n}.webp`} width="2268" height="1140" alt="" />)}
     <div class="wrap hero-in">
       <div class="hero-say">
         <h1>Wat the flip is Ontario power all about?! <span>No more wondering where you get your power from when you flip a switch.</span></h1>
@@ -44,6 +40,8 @@ const groups = [
         <p class="now-note">Hour ending {asOf}, Toronto time. Source: IESO. MW means megawatts, basically how much power is flowing.</p>
       </div>
     </div>
+    <!-- Afnan's own photo, cropped, with its location data removed. No filters or tint: these are its real colours. -->
+    <img class="hero-pic" src="/photos/skyline-2268.webp" srcset="/photos/skyline-1400.webp 1400w, /photos/skyline-2268.webp 2268w" sizes="max(100vw, 80rem)" width="2268" height="1140" alt="Toronto skyline with the CN Tower under big clouds, seen over a green neighbourhood" fetchpriority="high" />
   </section>
 
   <section class="wrap band" aria-labelledby="src-h">
@@ -85,36 +83,23 @@ const groups = [
   .lede { font-size: 1.1rem; margin: 0.4rem 0 1.5rem; color: var(--neutral); max-width: none; }
   .fine { font-size: 0.8rem; color: var(--neutral); margin: 1rem 0 0; max-width: none; }
 
-  /* Hero: photo under a night-purple tint in both themes, so the energy colours glow and text stays readable. Colours here are the dark theme's. */
-  .hero { --nuc: #3e9a4c; --wind: #3d8fd1; --sol: #e3b23c; --hyd: #6f7fd6; --gas: #d9703f; --off: #8d86b0;
-          background: #1a1630; color: #f4f1fb; position: relative; isolation: isolate; overflow: hidden; }
-  .hero-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% bottom; z-index: -3; }
-  .hero::after { content: ""; position: absolute; inset: 0; z-index: -2; background: linear-gradient(180deg, #15121fd9 0, #15121fa6 55%, #15121f1f 82%, #15121f40 100%); transition: background-color 0.6s; }
-  /* Flip the switch: day turns to night, then the city lights come on. */
-  .hero-pic:not(.lights) { transition: filter 1s; }
-  .lights { z-index: -1; opacity: 0; transition: opacity 0.35s; }
-  :global(html[data-theme="dark"]) .hero-pic:not(.lights) { filter: brightness(0.42) saturate(0.7); }
-  :global(html[data-theme="dark"]) .hero::after { background-color: #14144a73; }
-  :global(html[data-theme="dark"]) .lights { opacity: 1; transition: opacity 0.5s 0.6s; }
-  :global(html[data-theme="dark"]) .l2 { transition-delay: 1s; }
-  :global(html[data-theme="dark"]) .l3 { transition-delay: 1.4s; }
-  .hero-in { display: grid; grid-template-columns: 1.25fr 1fr; gap: 3rem; align-items: center; padding-top: 3.2rem; padding-bottom: 11.5rem; }
+  /* Hero: words on the plain page, then the photo as it was taken. Nothing is drawn over the photo. */
+  .hero-pic { display: block; width: 100%; height: clamp(15rem, 30vw, 34rem); object-fit: cover; object-position: 30% 94%; }
+  .hero-in { display: grid; grid-template-columns: 1.25fr 1fr; gap: 3rem; align-items: center; padding-top: 3.2rem; padding-bottom: 3rem; }
   .hero h1 { font-size: clamp(2.3rem, 5.4vw, 3.9rem); font-weight: 800; line-height: 1.02; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
-  .hero h1 span { display: block; font-size: clamp(1.15rem, 2vw, 1.45rem); font-weight: 400; line-height: 1.35; letter-spacing: 0; margin-top: 1.1rem; color: #fff; max-width: 28em; }
-  .flip { display: flex; align-items: center; gap: 1rem; margin-top: 1.75rem; font-family: var(--head); font-weight: 600; color: #fff; }
-  .hero h1, .flip { text-shadow: 0 1px 14px #15121f; }
+  .hero h1 span { display: block; font-size: clamp(1.15rem, 2vw, 1.45rem); font-weight: 400; line-height: 1.35; letter-spacing: 0; margin-top: 1.1rem; color: var(--neutral); max-width: 28em; }
+  .flip { display: flex; align-items: center; gap: 1rem; margin-top: 1.75rem; font-family: var(--head); font-weight: 600; color: var(--neutral); }
   /* a wall switch: it turns the whole site light or dark */
-  .switch { width: 3.1rem; height: 4.7rem; padding: 0.5rem 0.75rem; border: 0; border-radius: 9px; background: #f4f1fb; cursor: pointer; flex: none;
+  .switch { width: 3.1rem; height: 4.7rem; padding: 0.5rem 0.75rem; border: 0; border-radius: 9px; background: #e4e6ea; cursor: pointer; flex: none;
             box-shadow: 0 0 0 0 transparent; transition: box-shadow 0.4s, background 0.4s; }
-  .switch i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(#fff 0 50%, #c9c4dc 50% 100%); box-shadow: inset 0 0 0 1.5px #8d86b0; transition: transform 0.15s; }
-  .switch[aria-checked="true"] { box-shadow: 0 0 2.6rem 0.5rem #ffffff55; }
-  .switch[aria-checked="false"] { background: #aaa3c4; }
+  .switch i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(#fff 0 50%, #c6c9d0 50% 100%); box-shadow: inset 0 0 0 1.5px #82868f; transition: transform 0.15s; }
+  .switch[aria-checked="false"] { background: #a3a6ad; }
   .switch[aria-checked="false"] i { transform: scaleY(-1); }
-  .switch:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+  .switch:focus-visible { outline: 3px solid var(--text); outline-offset: 4px; }
 
-  .now { background: #1a1630e8; border-radius: 16px; padding: 1.5rem 1.6rem 1.3rem; }
+  .now { background: var(--sunk); border-radius: 16px; padding: 1.5rem 1.6rem 1.3rem; }
   .now p { margin: 0; max-width: none; }
-  .now-top { font-family: var(--head); font-weight: 600; color: #cfc9e4; }
+  .now-top { font-family: var(--head); font-weight: 600; color: var(--neutral); }
   .now-num { font-family: var(--head); font-size: 1.5rem; font-weight: 600; line-height: 1.1; }
   .now-num b { font-size: clamp(2.8rem, 6vw, 4rem); font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
   .mixbar { display: flex; gap: 2px; height: 1.1rem; margin: 1rem 0; border-radius: 5px; overflow: hidden; transform-origin: left; animation: grow 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
@@ -124,9 +109,9 @@ const groups = [
   .now li { display: flex; align-items: center; gap: 0.5rem; }
   .now li i { width: 0.75rem; height: 0.75rem; border-radius: 3px; background: var(--c); }
   .now li b { margin-left: auto; font-family: var(--head); font-size: 1.15rem; }
-  .now .now-note { font-size: 0.78rem; color: #aaa3c4; margin-top: 1rem; }
+  .now .now-note { font-size: 0.78rem; color: var(--neutral); margin-top: 1rem; }
 
-  @media (max-width: 52rem) { .hero-in { grid-template-columns: 1fr; gap: 2rem; padding-top: 2.5rem; padding-bottom: 9rem; } .band { padding-top: 2.5rem; } }
+  @media (max-width: 52rem) { .hero-in { grid-template-columns: 1fr; gap: 2rem; padding-top: 2rem; padding-bottom: 2rem; } .band { padding-top: 2.5rem; } }
 
   /* "Industry in action": looks like a leaderboard, but rows have no rank numbers */
   .who { margin-top: 2rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 1rem 1.1rem; }
@@ -157,7 +142,7 @@ const groups = [
   const sync = () => sw.setAttribute("aria-checked", String(lit()));
   sync();
   sw.addEventListener("click", () => document.getElementById("theme")!.click());
-  addEventListener("themechange", () => { sync(); say.textContent = lit() ? "Good morning, Toronto." : "Good night, Toronto."; });
+  addEventListener("themechange", () => { sync(); say.textContent = lit() ? "Lights on." : "Lights off."; });
 
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     // Count the big number up once.
