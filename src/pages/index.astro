@@ -109,8 +109,9 @@ const groups = [
   /* Afnan's TT mark. Beside the switch on laptops and phones; in the empty left margin on wide screens. */
   .bigmark { flex: none; width: 5.2rem; margin-left: auto; color: var(--text); }
   .bigmark :global(.tt) { display: block; width: 100%; height: auto; }
-  .bigmark :global(.tl) { animation: snap-l 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) 0.3s backwards, blink 9s linear 4s infinite; }
-  .bigmark :global(.tr) { animation: snap-r 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) 0.6s backwards, blink 9s linear 4s infinite; }
+  .bigmark :global(.tl) { animation: drop 0.7s ease-in 0.3s backwards, blink 9s linear 4s infinite; }
+  .bigmark :global(.tr) { animation: drop 0.7s ease-in 0.5s backwards, blink 9s linear 4s infinite; }
+  .bigmark :global(.jaw) { animation: pop-out 0.5s cubic-bezier(0.3, 1.8, 0.5, 1) 1.25s backwards; }
   @media (max-width: 34rem) { :global(html[data-text]) .bigmark { width: 4rem; } }
   @media (min-width: 1640px) {
     .hero-in { position: relative; }
