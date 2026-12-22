@@ -601,7 +601,7 @@ function renderAccuracy(bt: any) {
 // Bars and darts wait until they are on screen, then move once.
 const seen = new IntersectionObserver((es) => es.forEach((e) => {
   if (e.isIntersecting) { e.target.classList.add("go"); seen.unobserve(e.target); }
-}), { threshold: 0.25 });
+}), { rootMargin: "0px 0px -20% 0px" });
 ["glance", "acc"].forEach((id) => seen.observe($(id)));
 
 const daySec = (d: string) => Date.parse(`${d}T17:00:00Z`) / 1000;   // noon in Toronto
