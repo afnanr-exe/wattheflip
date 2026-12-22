@@ -1,7 +1,7 @@
 ---
 // Afnan's TT logo (two T's over a mouth), redrawn as a clean vector from his
 // pixel original in public/brand/logo.png. Takes the text colour. In dark mode the mouth stays black with white teeth (Afnan's call), see global.css.
-// Motion (Afnan's picks): the parts snap together on the first page of a visit, and the mouth talks on hover, focus or tap.
+// Motion (Afnan's picks): the T's drop straight down, the mouth pops out, then the T's blink now and then.
 const { class: cls } = Astro.props;
 ---
 <svg class={cls} viewBox="0 0 60 49" aria-hidden="true" focusable="false"><g fill="currentColor"><path class="tl" d="M0 0H24V7H17V19H12V23L4 15H9V7H0Z"/><path class="tr" d="M60 0H36V7H43V19H48V23L56 15H51V7H60Z"/><g class="jaw"><path class="mouth" fill-rule="evenodd" d="M18 26H42V47L40 49H20L18 47ZM22 30V34L23 35H37L38 34V30ZM23 43L26 45H34L37 43Z"/><path class="teeth" fill="none" d="M22 30V34L23 35H37L38 34V30ZM23 43L26 45H34L37 43Z"/></g></g></svg>

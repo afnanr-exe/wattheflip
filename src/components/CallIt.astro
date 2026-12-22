@@ -1,32 +1,35 @@
 ---
 // "Call it" on the home page: the same no-money poll as the forecaster page.
-// Art slots: drop Afnan's drawings in public/art/ with these names and they appear.
-// Until then the card shows text only (no grey boxes).
-//   public/art/callit_ours_winning.png   (my model is ahead)
-//   public/art/callit_ieso_winning.png   (IESO is ahead)
+// Afnan's drawings, exported as drawn from the .ase files at 2x (blank edges trimmed):
+//   public/art/callit_ours_winning.png   (my model leads the last 24 scored hours)
+//   public/art/callit_ieso_winning.png   (the IESO leads them)
 ---
 <section class="callit card" aria-labelledby="callit-h">
   <div class="label">Today's match</div>
   <h2 id="callit-h">Call it today: My model vs IESO</h2>
   <p>Place your hope in who you think can guess how much wind and solar energy better.</p>
   <p class="muted"><small>Basically, every day my model and the IESO (the organization that runs Ontario's grid) each guess how much power wind and solar farms will make. The closer guess wins.</small></p>
+  <h3 id="ci-lead">Last 24 hours</h3>
+  <p class="muted ci-when" id="ci-when"></p>
+  <img class="ci-art" data-art="ours" src="/art/callit_ours_winning.png" width="920" height="484" alt="Drawing: my model stands with its boxing gloves up, the IESO sits on the floor" hidden />
+  <img class="ci-art" data-art="ieso" src="/art/callit_ieso_winning.png" width="920" height="484" alt="Drawing: the IESO stands with its boxing gloves up, my model sits on the floor" hidden />
   <div class="ci-row">
     <div class="ci-side" data-side="ours">
-      <img class="ci-art" data-art="ours" src="/art/callit_ours_winning.png" alt="My model is winning" hidden />
       <div class="label">My model</div>
       <div class="big" data-miss="ours">waiting</div>
+      <p class="ci-match">Today's match: <span data-match="ours">waiting</span></p>
       <button class="btn" data-ci-pick="ours" aria-pressed="false">Pick my model</button>
     </div>
     <div class="ci-vs" aria-hidden="true">vs</div>
     <div class="ci-side" data-side="ieso">
-      <img class="ci-art" data-art="ieso" src="/art/callit_ieso_winning.png" alt="The IESO is winning" hidden />
       <div class="label">IESO</div>
       <div class="big" data-miss="ieso">waiting</div>
+      <p class="ci-match">Today's match: <span data-match="ieso">waiting</span></p>
       <button class="btn" data-ci-pick="ieso" aria-pressed="false">Pick the IESO</button>
     </div>
   </div>
   <p class="ci-status" id="ci-status" aria-live="polite">Loading today's match...</p>
-  <p class="muted"><small>Numbers are each side's average miss so far (lower wins), wind and solar together. Just for fun: no money, and your pick stays in this browser. <a href="/forecast/">See the full forecast</a>.</small></p>
+  <p class="muted"><small>Miss = how far off a guess was on average, as a percent of the farms' full capacity, wind and solar together. Lower wins. Forecasts made late don't count. Just for fun: no money, and your pick stays in this browser. <a href="/forecast/">See the full forecast</a>.</small></p>
 </section>
 
 <style>
@@ -36,7 +39,13 @@
   .ci-side { display: grid; gap: .4rem; justify-items: start; padding: .75rem; border: 1px solid var(--line); border-radius: 8px; }
   .ci-side.lead { border-color: var(--ok); border-width: 2px; }
   .ci-vs { font-weight: 700; color: var(--neutral); }
-  .ci-art { width: 100%; max-width: 240px; image-rendering: pixelated; }
+  .callit h3 { margin: 1.5rem 0 0; font-size: 1.25rem; }
+  .ci-when, .ci-match { margin: 0; }
+  .ci-match { font-size: .9rem; color: var(--neutral); }
+  /* White behind the drawing in both themes: its black outlines vanish on a dark page. */
+  .ci-art { display: block; width: min(100%, 460px); height: auto; margin: 1rem auto; padding: .75rem; box-sizing: content-box; max-width: calc(100% - 1.5rem); background: #fff; border-radius: 12px; animation: pop .5s cubic-bezier(.3, 1.5, .5, 1) both; }
+  .ci-art[hidden] { display: none; }
+  @keyframes pop { from { transform: scale(.9); opacity: 0; } }
   .ci-status { font-weight: 600; }
   @media (max-width: 560px) { .ci-row { grid-template-columns: 1fr; } .ci-vs { justify-self: center; } }
 </style>
@@ -46,13 +55,9 @@
   const picks = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } };
   let issue = "";
 
-  // Show an art slot only if Afnan's image file exists and loads.
-  document.querySelectorAll<HTMLImageElement>(".ci-art").forEach((img) => {
-    img.addEventListener("load", () => { img.dataset.ok = "1"; paint(); });
-    img.addEventListener("error", () => img.remove());
-  });
-
-  let match: any = null;
+  let match: any = null, day: any = null;   // today's match, and the last 24 scored hours
+  const NAME: Record<string, string> = { ours: "My model", ieso: "The IESO" };
+  const when = (t: string) => new Date(t).toLocaleString("en-CA", { timeZone: "America/Toronto", weekday: "short", month: "short", day: "numeric", hour: "numeric" });
   function paint() {
     const mine = picks()[issue];
     document.querySelectorAll<HTMLButtonElement>("[data-ci-pick]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ciPick === mine)));
@@ -62,16 +67,21 @@
     };
     for (const who of ["ours", "ieso"]) {
       const v = both(who);
-      document.querySelector(`[data-miss="${who}"]`)!.textContent = v == null ? "waiting" : `${v.toFixed(1)}% miss`;
-      document.querySelector(`[data-side="${who}"]`)!.classList.toggle("lead", match?.leader === who);
-      const art = document.querySelector<HTMLImageElement>(`[data-art="${who}"]`);
-      if (art) art.hidden = !(art.dataset.ok && match?.leader === who);
+      document.querySelector(`[data-miss="${who}"]`)!.textContent = day ? `${day[who].toFixed(1)}% miss` : "waiting";
+      document.querySelector(`[data-match="${who}"]`)!.textContent = v == null ? "waiting" : `${v.toFixed(1)}% miss`;
+      document.querySelector(`[data-side="${who}"]`)!.classList.toggle("lead", day?.leader === who);
+      document.querySelector<HTMLImageElement>(`[data-art="${who}"]`)!.hidden = day?.leader !== who;
     }
+    // Late forecasts can't be scored, so the newest 24 scored hours may be older than today. Say so.
+    const fresh = day && Date.now() - Date.parse(day.end_utc) < 12 * 3600e3;
+    document.getElementById("ci-lead")!.textContent = !day ? "Last 24 hours"
+      : `${fresh ? "Last 24 hours" : "Last 24 hours we could score"}: ${NAME[day.leader] ? `${NAME[day.leader]} is ahead` : "it's a tie"}`;
+    document.getElementById("ci-when")!.textContent = day ? `${when(day.start_utc)} to ${when(day.end_utc)}` : "The score appears after 24 scored hours.";
     const st = document.getElementById("ci-status")!;
     const hrs = match?.wind?.hours_scored ?? 0;
     const lead = match?.leader === "ours" ? "My model is ahead" : match?.leader === "ieso" ? "The IESO is ahead" : match?.leader === "tie" ? "It's a tie" : "No score yet";
     const you = mine ? ` You picked ${mine === "ours" ? "my model" : "the IESO"}.` : " Make your pick.";
-    st.textContent = match ? `${lead} after ${hrs} of 48 hours.${you}` : `Today's match starts with the next morning forecast.${you}`;
+    st.textContent = match ? `Today's match: ${lead} after ${hrs} of 48 hours.${you}` : `Today's match starts with the next morning forecast.${you}`;
   }
 
   async function load() {
@@ -80,8 +90,9 @@
       const latest = await a.json();
       const board = b.ok ? await b.json() : null;
       issue = latest.issued_utc;
+      day = board?.last24 ?? null;
       match = latest.late ? null : (board?.matches ?? []).find((x: any) => x.issued_utc === issue) ?? null;
-    } catch { match = null; }
+    } catch { match = day = null; }
     paint();
   }
   document.querySelectorAll<HTMLButtonElement>("[data-ci-pick]").forEach((b) => b.addEventListener("click", () => {
