@@ -88,9 +88,9 @@ const checked = new Date(data.checked + "T12:00:00").toLocaleDateString("en-CA",
   .btn .n { color: var(--neutral); font-size: 0.8rem; margin-left: 0.2rem; }
   /* Pressed filter: tint background, ink text, colour border. Readable in light and dark. */
   .btn.ft[aria-pressed="true"] { background: var(--tint); border-color: var(--c); color: var(--ink); font-weight: 700; box-shadow: inset 0 -3px 0 var(--c); }
-  .btn.ft[aria-pressed="true"] .n { color: inherit; }
+  .btn[aria-pressed="true"] .n { color: inherit; }
   .grp h2 { display: flex; align-items: center; }
-  .co-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 0.9rem; }
+  .co-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 0.9rem; }
   .co { background: var(--panel); border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: var(--r);
         padding: 0.9rem 1.1rem 1rem; display: flex; flex-direction: column; }
   .co header { display: flex; justify-content: space-between; align-items: start; gap: 0.6rem; }

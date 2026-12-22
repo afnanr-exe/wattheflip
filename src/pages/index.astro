@@ -163,7 +163,7 @@ const groups = [
   sw.addEventListener("click", () => document.getElementById("theme")!.click());
   addEventListener("themechange", () => { sync(); say.textContent = lit() ? "Good morning, Toronto." : "Good night, Toronto."; });
 
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches && document.documentElement.dataset.motion !== "off") {
     // Count the big number up once.
     const n = document.querySelector<HTMLElement>("[data-count]")!, end = Number(n.dataset.count), t0 = performance.now();
     const tick = (t: number) => {

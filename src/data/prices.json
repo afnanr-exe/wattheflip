@@ -1,0 +1,14 @@
+{
+  "source": "Ontario Energy Board",
+  "url": "https://www.oeb.ca/newsroom/2026/ontario-energy-board-announces-changes-electricity-prices-households-small-businesses",
+  "holidays_url": "https://oeb.ca/node/672",
+  "checked": "2026-12-22",
+  "from": "2026-11-01",
+  "to": "2027-04-30",
+  "cents": {
+    "tou": { "off": 9.1, "mid": 14.6, "on": 18.9 },
+    "ulo": { "night": 3.7, "weekend": 9.1, "mid": 14.6, "on": 37.7 },
+    "tiered": { "tier1": 11.2, "tier2": 13.2 }
+  },
+  "holidays": ["2026-12-25", "2026-12-28", "2027-01-01", "2027-02-15", "2027-03-26"]
+}

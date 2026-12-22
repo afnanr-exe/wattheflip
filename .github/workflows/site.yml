@@ -33,6 +33,10 @@ jobs:
       PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The newest commit on the branch, not the one that queued this run. A run that waited
+          # behind another one would otherwise start from old data and clash with it below.
+          ref: ${{ github.ref }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -69,6 +73,11 @@ jobs:
           else
             python -m forecaster.run_daily
           fi
+      - name: Run best hour
+        # Same idea: a problem here must not block the other data.
+        if: always()
+        continue-on-error: true
+        run: python -m besthour.run
       # Save new weather downloads even if the run stops early. Skip when nothing new
       # was downloaded (most hourly runs), so caches don't pile up.
       - id: newfiles
@@ -84,12 +93,12 @@ jobs:
         run: |
           git config user.name "wattheflip-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/tracker data/forecaster
+          git add data/tracker data/forecaster data/besthour
           if git diff --cached --quiet; then
             echo "Nothing new"
           else
-            git commit -q -m "Data update $(TZ=EST date '+%F %H:00') EST"
-            # Two runs close together both rewrite the data files. Keep the newer data (this run's) instead of failing.
+            git commit -q -m "Data update $(TZ=EST5 date '+%F %H:00') EST"
+            # If a data file still clashes, keep the one just made ("theirs" during a rebase).
             git pull --rebase -q -X theirs
             git push -q
           fi

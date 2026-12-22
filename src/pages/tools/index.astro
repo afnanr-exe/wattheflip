@@ -1,0 +1,25 @@
+---
+import Base from "../../layouts/Base.astro";
+---
+<Base title="Tools" description="Free tools for Ontario power: the best hour to use it, and a 2-day wind and solar forecast." current="tools">
+  <h1>Tools</h1>
+  <p class="lede">Use Ontario's power data for something practical.</p>
+  <div class="cards">
+    <a class="card go" href="/best-hour/" style="--c:var(--nuc)">
+      <div class="label">Today and tomorrow</div>
+      <div class="big">Best hour to use power</div>
+      <div class="sub">The cleanest and cheapest hours to run the laundry or charge a car.</div>
+    </a>
+    <a class="card go" href="/forecast/" style="--c:var(--wind)">
+      <div class="label">Wind and solar · next 2 days</div>
+      <div class="big">Wind and solar forecast</div>
+      <div class="sub">My model vs the IESO's forecast vs what really happened.</div>
+    </a>
+  </div>
+</Base>
+
+<style>
+  .lede { font-size: 1.1rem; margin-bottom: 1.5rem; }
+  .go { text-decoration: none; color: inherit; }
+  .go:hover { border-color: var(--text); border-top-color: var(--c); }
+</style>

@@ -1,0 +1,452 @@
+{
+"window_hours": 3,
+"picks": [
+{
+"day": "2026-11-08",
+"start": 9,
+"planned": 0.0788,
+"schedule_est": "2026-11-07T13:53:32",
+"ahead": false,
+"real": 0.083,
+"day_avg": 0.1269,
+"best": 0.0818
+},
+{
+"day": "2026-11-09",
+"start": 0,
+"planned": 0.0532,
+"schedule_est": "2026-11-08T13:53:28",
+"ahead": false,
+"real": 0.1209,
+"day_avg": 0.2105,
+"best": 0.1127
+},
+{
+"day": "2026-11-10",
+"start": 2,
+"planned": 0.1518,
+"schedule_est": "2026-11-09T14:53:56",
+"ahead": false,
+"real": 0.2048,
+"day_avg": 0.2325,
+"best": 0.201
+},
+{
+"day": "2026-11-11",
+"start": 0,
+"planned": 0.2597,
+"schedule_est": "2026-11-10T13:53:36",
+"ahead": false,
+"real": 0.27,
+"day_avg": 0.2904,
+"best": 0.27
+},
+{
+"day": "2026-11-12",
+"start": 16,
+"planned": 0.2399,
+"schedule_est": "2026-11-11T13:53:51",
+"ahead": false,
+"real": 0.2517,
+"day_avg": 0.2528,
+"best": 0.2299
+},
+{
+"day": "2026-11-13",
+"start": 0,
+"planned": 0.2413,
+"schedule_est": "2026-11-12T13:53:51",
+"ahead": false,
+"real": 0.2773,
+"day_avg": 0.3091,
+"best": 0.2773
+},
+{
+"day": "2026-11-14",
+"start": 12,
+"planned": 0.263,
+"schedule_est": "2026-11-13T13:53:33",
+"ahead": false,
+"real": 0.2523,
+"day_avg": 0.2781,
+"best": 0.2484
+},
+{
+"day": "2026-11-15",
+"start": 3,
+"planned": 0.2495,
+"schedule_est": "2026-11-14T13:53:46",
+"ahead": false,
+"real": 0.2278,
+"day_avg": 0.2721,
+"best": 0.2254
+},
+{
+"day": "2026-11-16",
+"start": 21,
+"planned": 0.2969,
+"schedule_est": "2026-11-15T13:53:36",
+"ahead": false,
+"real": 0.2886,
+"day_avg": 0.3195,
+"best": 0.2886
+},
+{
+"day": "2026-11-17",
+"start": 21,
+"planned": 0.2368,
+"schedule_est": "2026-11-16T13:56:42",
+"ahead": false,
+"real": 0.2631,
+"day_avg": 0.2687,
+"best": 0.2251
+},
+{
+"day": "2026-11-18",
+"start": 0,
+"planned": 0.2056,
+"schedule_est": "2026-11-17T13:54:03",
+"ahead": false,
+"real": 0.2591,
+"day_avg": 0.2631,
+"best": 0.2329
+},
+{
+"day": "2026-11-19",
+"start": 11,
+"planned": 0.1819,
+"schedule_est": "2026-11-18T13:53:51",
+"ahead": false,
+"real": 0.241,
+"day_avg": 0.2329,
+"best": 0.2192
+},
+{
+"day": "2026-11-20",
+"start": 0,
+"planned": 0.217,
+"schedule_est": "2026-11-19T13:53:54",
+"ahead": false,
+"real": 0.1944,
+"day_avg": 0.2849,
+"best": 0.1906
+},
+{
+"day": "2026-11-21",
+"start": 21,
+"planned": 0.2042,
+"schedule_est": "2026-11-20T13:53:52",
+"ahead": false,
+"real": 0.1982,
+"day_avg": 0.2549,
+"best": 0.1982
+},
+{
+"day": "2026-11-22",
+"start": 8,
+"planned": 0.1968,
+"schedule_est": "2026-11-21T13:53:23",
+"ahead": false,
+"real": 0.1712,
+"day_avg": 0.2057,
+"best": 0.1708
+},
+{
+"day": "2026-11-23",
+"start": 1,
+"planned": 0.1339,
+"schedule_est": "2026-11-22T13:53:28",
+"ahead": false,
+"real": 0.1701,
+"day_avg": 0.2306,
+"best": 0.1701
+},
+{
+"day": "2026-11-24",
+"start": 0,
+"planned": 0.2813,
+"schedule_est": "2026-11-23T13:56:04",
+"ahead": false,
+"real": 0.2483,
+"day_avg": 0.3132,
+"best": 0.2438
+},
+{
+"day": "2026-11-25",
+"start": 21,
+"planned": 0.2742,
+"schedule_est": "2026-11-24T13:53:34",
+"ahead": false,
+"real": 0.2877,
+"day_avg": 0.2933,
+"best": 0.2633
+},
+{
+"day": "2026-11-26",
+"start": 21,
+"planned": 0.2223,
+"schedule_est": "2026-11-25T14:04:54",
+"ahead": false,
+"real": 0.2581,
+"day_avg": 0.2678,
+"best": 0.2508
+},
+{
+"day": "2026-11-27",
+"start": 0,
+"planned": 0.2352,
+"schedule_est": "2026-11-26T13:53:44",
+"ahead": false,
+"real": 0.2827,
+"day_avg": 0.3001,
+"best": 0.276
+},
+{
+"day": "2026-11-28",
+"start": 2,
+"planned": 0.2338,
+"schedule_est": "2026-11-27T13:53:52",
+"ahead": false,
+"real": 0.2742,
+"day_avg": 0.2584,
+"best": 0.2278
+},
+{
+"day": "2026-11-29",
+"start": 0,
+"planned": 0.2164,
+"schedule_est": "2026-11-28T13:53:37",
+"ahead": false,
+"real": 0.2427,
+"day_avg": 0.2769,
+"best": 0.2427
+},
+{
+"day": "2026-11-30",
+"start": 4,
+"planned": 0.1654,
+"schedule_est": "2026-11-29T13:53:30",
+"ahead": false,
+"real": 0.1878,
+"day_avg": 0.2609,
+"best": 0.183
+},
+{
+"day": "2026-12-01",
+"start": 17,
+"planned": 0.3102,
+"schedule_est": "2026-11-30T13:54:07",
+"ahead": false,
+"real": 0.3449,
+"day_avg": 0.3449,
+"best": 0.3225
+},
+{
+"day": "2026-12-02",
+"start": 21,
+"planned": 0.3238,
+"schedule_est": "2026-12-01T13:53:36",
+"ahead": false,
+"real": 0.2839,
+"day_avg": 0.3305,
+"best": 0.2839
+},
+{
+"day": "2026-12-03",
+"start": 3,
+"planned": 0.2232,
+"schedule_est": "2026-12-02T13:53:30",
+"ahead": false,
+"real": 0.2335,
+"day_avg": 0.2746,
+"best": 0.2335
+},
+{
+"day": "2026-12-04",
+"start": 21,
+"planned": 0.2095,
+"schedule_est": "2026-12-03T13:53:47",
+"ahead": false,
+"real": 0.2403,
+"day_avg": 0.2492,
+"best": 0.2262
+},
+{
+"day": "2026-12-05",
+"start": 1,
+"planned": 0.1392,
+"schedule_est": "2026-12-04T13:53:46",
+"ahead": false,
+"real": 0.2109,
+"day_avg": 0.264,
+"best": 0.2062
+},
+{
+"day": "2026-12-06",
+"start": 21,
+"planned": 0.1392,
+"schedule_est": "2026-12-05T13:53:33",
+"ahead": false,
+"real": 0.1626,
+"day_avg": 0.1964,
+"best": 0.1626
+},
+{
+"day": "2026-12-07",
+"start": 1,
+"planned": 0.0749,
+"schedule_est": "2026-12-06T13:53:52",
+"ahead": false,
+"real": 0.147,
+"day_avg": 0.1946,
+"best": 0.147
+},
+{
+"day": "2026-12-08",
+"start": 11,
+"planned": 0.2277,
+"schedule_est": "2026-12-07T13:53:42",
+"ahead": false,
+"real": 0.2285,
+"day_avg": 0.2714,
+"best": 0.2208
+},
+{
+"day": "2026-12-09",
+"start": 0,
+"planned": 0.2565,
+"schedule_est": "2026-12-08T13:53:48",
+"ahead": false,
+"real": 0.2718,
+"day_avg": 0.3036,
+"best": 0.2718
+},
+{
+"day": "2026-12-10",
+"start": 1,
+"planned": 0.3129,
+"schedule_est": "2026-12-09T13:53:56",
+"ahead": false,
+"real": 0.3354,
+"day_avg": 0.3294,
+"best": 0.3139
+},
+{
+"day": "2026-12-11",
+"start": 13,
+"planned": 0.2899,
+"schedule_est": "2026-12-10T13:53:41",
+"ahead": false,
+"real": 0.286,
+"day_avg": 0.311,
+"best": 0.2837
+},
+{
+"day": "2026-12-12",
+"start": 21,
+"planned": 0.1377,
+"schedule_est": "2026-12-11T13:54:01",
+"ahead": false,
+"real": 0.1568,
+"day_avg": 0.2232,
+"best": 0.1568
+},
+{
+"day": "2026-12-13",
+"start": 5,
+"planned": 0.0891,
+"schedule_est": "2026-12-12T13:54:10",
+"ahead": false,
+"real": 0.1195,
+"day_avg": 0.1884,
+"best": 0.1172
+},
+{
+"day": "2026-12-14",
+"start": 21,
+"planned": 0.1911,
+"schedule_est": "2026-12-13T14:24:16",
+"ahead": false,
+"real": 0.2467,
+"day_avg": 0.2749,
+"best": 0.2467
+},
+{
+"day": "2026-12-15",
+"start": 3,
+"planned": 0.1534,
+"schedule_est": "2026-12-14T13:56:25",
+"ahead": false,
+"real": 0.2055,
+"day_avg": 0.2949,
+"best": 0.2055
+},
+{
+"day": "2026-12-16",
+"start": 21,
+"planned": 0.2764,
+"schedule_est": "2026-12-15T13:54:12",
+"ahead": false,
+"real": 0.3124,
+"day_avg": 0.3223,
+"best": 0.3046
+},
+{
+"day": "2026-12-17",
+"start": 9,
+"planned": 0.2626,
+"schedule_est": "2026-12-16T13:54:02",
+"ahead": false,
+"real": 0.2847,
+"day_avg": 0.2839,
+"best": 0.2688
+},
+{
+"day": "2026-12-18",
+"start": 3,
+"planned": 0.1861,
+"schedule_est": "2026-12-17T13:53:59",
+"ahead": false,
+"real": 0.253,
+"day_avg": 0.2555,
+"best": 0.2226
+},
+{
+"day": "2026-12-19",
+"start": 21,
+"planned": 0.144,
+"schedule_est": "2026-12-18T13:53:47",
+"ahead": false,
+"real": 0.199,
+"day_avg": 0.2745,
+"best": 0.199
+},
+{
+"day": "2026-12-20",
+"start": 5,
+"planned": 0.136,
+"schedule_est": "2026-12-19T13:53:49",
+"ahead": false,
+"real": 0.1599,
+"day_avg": 0.1974,
+"best": 0.1548
+},
+{
+"day": "2026-12-21",
+"start": 3,
+"planned": 0.1557,
+"schedule_est": "2026-12-20T13:53:48",
+"ahead": false,
+"real": 0.2092,
+"day_avg": 0.2414,
+"best": 0.1996
+},
+{
+"day": "2026-12-22",
+"start": 3,
+"planned": 0.1777,
+"schedule_est": "2026-12-21T13:54:12",
+"ahead": false
+}
+]
+}
