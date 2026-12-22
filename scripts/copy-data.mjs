@@ -2,9 +2,9 @@
 import { mkdirSync, copyFileSync, existsSync } from "node:fs";
 
 const files = {
+  besthour: ["latest.json", "picks.json"],
   forecaster: ["latest.json", "scoreboard.json"],
   tracker: ["latest.json", "monthly.json"],
-  besthour: ["latest.json", "picks.json"],
 };
 // The year-long test results live next to the models.
 mkdirSync("public/data/forecaster", { recursive: true });
