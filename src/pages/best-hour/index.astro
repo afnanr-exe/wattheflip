@@ -3,7 +3,7 @@ import Base from "../../layouts/Base.astro";
 import prices from "../../data/prices.json";
 const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-CA", { year: "numeric", month: "long", day: "numeric" });
 ---
-<Base title="Best time to use electricity in Ontario" description="The cheapest and cleanest 3 hours to use electricity in Ontario, today and tomorrow. Pick your price plan, then time your laundry or car charging." current="tools">
+<Base title="Best time to use electricity in Ontario" description="The cheapest and cleanest 3 hours to use electricity in Ontario, today and tomorrow. Pick your price plan, then time your laundry or car charging." current="besthour">
   <p class="muted crumb">Best hour <span class="badge">not yet expert reviewed</span></p>
   <h1>Best hour to use power</h1>
   <p class="lede">Running the laundry or charging a car? These are the 3 hours in a row when Ontario plans to burn the least gas, and the 3 hours that cost you the least.</p>
@@ -33,12 +33,12 @@ const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-CA"
       <p>Ontario's power comes mostly from nuclear, hydro, gas, wind and solar. Of those, gas is the one that burns fuel and gives off carbon dioxide while it runs. So an hour with a smaller share of gas is a cleaner hour.</p>
     </details>
     <details>
-      <summary>How we pick</summary>
+      <summary>How I pick</summary>
       <ul>
         <li>The IESO, which runs Ontario's grid, publishes how much power it plans to get from each source, hour by hour. Tomorrow's plan usually comes out in the early afternoon.</li>
         <li><strong>Cleanest</strong> is the 3 hours in a row with the lowest planned share of gas.</li>
-        <li><strong>Cheapest</strong> is the 3 hours in a row with the lowest price on your plan. If several tie, we show the one with the least gas.</li>
-        <li>For the score, we lock each day's cleanest pick from the first plan published the day before. Then we compare it with what really ran.</li>
+        <li><strong>Cheapest</strong> is the 3 hours in a row with the lowest price on your plan. If several tie, I show the one with the least gas.</li>
+        <li>For the score, I lock each day's cleanest pick from the first plan published the day before. Then I compare it with what really ran.</li>
       </ul>
     </details>
     <details>
@@ -48,7 +48,7 @@ const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-CA"
         <li>The gain is small, because some gas runs in most hours.</li>
         <li>This ranks the average mix on the grid. It can't tell you which power plant turns up when you plug something in. That is called marginal emissions, and it is harder to know.</li>
         <li>Grid power plants only. Rooftop solar and power bought from neighbours are left out.</li>
-        <li>Prices are for electricity only. Delivery, HST and the Ontario Electricity Rebate are not included. On Tiered, we show the first-tier price.</li>
+        <li>Prices are for electricity only. Delivery, HST and the Ontario Electricity Rebate are not included. On Tiered, I show the first-tier price.</li>
       </ul>
     </details>
     <p class="muted src">Sources: <a href="https://reports-public.ieso.ca/public/Adequacy3/">IESO Adequacy report</a> (plan), <a href="https://reports-public.ieso.ca/public/GenOutputbyFuelHourly/">IESO output by fuel</a> (what really ran), <a href={prices.url}>{prices.source} prices</a> and <a href={prices.holidays_url}>holidays</a> (prices from {day(prices.from)}, checked {day(prices.checked)}). Data: <a href="/data/besthour/latest.json">latest.json</a>, <a href="/data/besthour/picks.json">picks.json</a>. Educational only.</p>

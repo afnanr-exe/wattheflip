@@ -31,13 +31,14 @@ const siteData = {
   },
 };
 // wide = full-width page with its own live numbers (home), so the small live strip is left out.
-// Main tabs (Afnan, Dec 21). The tracker and forecast pages light up "Trackers" and "Tools".
+// Main tabs: one click to each tool (review, Dec 23). Plain links help search engines find every page.
+// The /trackers/ and /tools/ hub pages still exist and light up the matching tab.
 const tabs = [
-  { href: "/trackers/", label: "Trackers", keys: ["trackers", "tracker"] },
+  { href: "/tracker/", label: "Nuclear", keys: ["tracker", "trackers"] },
+  { href: "/forecast/", label: "Wind and solar", keys: ["wind", "solar"] },
+  { href: "/best-hour/", label: "Best hour", keys: ["besthour", "tools"] },
   { href: "/companies/", label: "Industry Limelight", keys: ["companies"] },
-  { href: "/tools/", label: "Tools", keys: ["wind", "solar", "tools"] },
-  { href: "", label: "Games", keys: ["games"] },
-  { href: "/about/", label: "About me, Afnan", keys: ["about"] },
+  { href: "/about/", label: "About", keys: ["about"] },
 ];
 const isCur = (t: { keys: string[] }) => (current && t.keys.includes(current) ? "page" : undefined);
 ---
@@ -111,19 +112,17 @@ const isCur = (t: { keys: string[] }) => (current && t.keys.includes(current) ? 
       <button class="theme" id="theme" type="button" aria-pressed="false" hidden={wide}>Dark mode</button>
     </div>
     <nav class="tabs-e" aria-label="Main">
-      {tabs.map((t) => t.href
-        ? <a class="tab" href={t.href} aria-current={isCur(t)}>{t.label}</a>
-        : <span class="tab soon" title="Coming soon">{t.label}</span>)}
+      {tabs.map((t) => <a class="tab" href={t.href} aria-current={isCur(t)}>{t.label}</a>)}
     </nav>
   </header>
-  {!wide && <div class="live" aria-label="Live numbers">
+  {!wide && <section class="live" aria-label="Live numbers">
     <div>
       <span class="item" style="--c:var(--nuc)"><i></i>Nuclear <b id="live-nuc">…</b></span>
       <span class="item" style="--c:var(--wind)"><i></i>Wind <b id="live-wind">…</b></span>
       <span class="item" style="--c:var(--sol)"><i></i>Solar <b id="live-sol">…</b></span>
       <span class="pulse" id="live-when"></span>
     </div>
-  </div>}
+  </section>}
   <main id="main" class={wide ? "wide" : undefined}><slot /></main>
   <footer class="site">
     <div>

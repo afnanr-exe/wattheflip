@@ -80,7 +80,7 @@ import refurb from "../../data/refurb.json";
         <ul>
           {refurb.units.map((r) => <li>{r.station} {r.unit}: {r.what}. Off since {r.since}. <a href={r.url}>{r.source}</a> ({r.date}).</li>)}
         </ul>
-        <p>We only show "Refurbishing" while the IESO data also shows the reactor off. For any other reactor that is off, we only see the numbers, not the reason, so we don't guess. The operators explain their outages: <a href="https://www.opg.com/">OPG</a> (Darlington, Pickering) and <a href="https://www.brucepower.com/">Bruce Power</a> (Bruce). The regulator is the <a href="https://www.cnsc-ccsn.gc.ca/eng/reactors/power-plants/">CNSC</a>.</p>
+        <p>I only show "Refurbishing" while the IESO data also shows the reactor off. For any other reactor that is off, I only see the numbers, not the reason, so I don't guess. The operators explain their outages: <a href="https://www.opg.com/">OPG</a> (Darlington, Pickering) and <a href="https://www.brucepower.com/">Bruce Power</a> (Bruce). The regulator is the <a href="https://www.cnsc-ccsn.gc.ca/eng/reactors/power-plants/">CNSC</a>.</p>
         <p>"Worked (in service)" leaves out refurbishing reactors, so you can see how the running fleet is doing. "Whole fleet" counts them as 0.</p>
       </details>
       <details>

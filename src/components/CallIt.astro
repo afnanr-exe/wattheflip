@@ -7,9 +7,9 @@
 <section class="callit card" aria-labelledby="callit-h">
   <div class="label">Today's match</div>
   <h2 id="callit-h">Call it today: My model vs IESO</h2>
-  <p>Place your hope in who you think can guess how much wind and solar energy better.</p>
+  <p>Who will guess wind and solar power better today? Pick a side.</p>
   <p class="muted"><small>Basically, every day my model and the IESO (the organization that runs Ontario's grid) each guess how much power wind and solar farms will make. The closer guess wins.</small></p>
-  <h3 id="ci-lead">Last 24 hours</h3>
+  <h3 id="ci-lead">Last 24 scored hours</h3>
   <p class="muted ci-when" id="ci-when"></p>
   <img class="ci-art" data-art="ours" src="/art/callit_ours_winning.png" width="920" height="484" alt="Drawing: my model stands with its boxing gloves up, the IESO sits on the floor" hidden />
   <img class="ci-art" data-art="ieso" src="/art/callit_ieso_winning.png" width="920" height="484" alt="Drawing: the IESO stands with its boxing gloves up, my model sits on the floor" hidden />
@@ -29,7 +29,7 @@
     </div>
   </div>
   <p class="ci-status" id="ci-status" aria-live="polite">Loading today's match...</p>
-  <p class="muted"><small>Miss = how far off a guess was on average, as a percent of the farms' full capacity, wind and solar together. Lower wins. Forecasts made late don't count. Just for fun: no money, and your pick stays in this browser. <a href="/forecast/">See the full forecast</a>.</small></p>
+  <p class="muted"><small>Miss = how far off a guess was on average, as a percent of the farms' full capacity, wind and solar together. Lower wins. Forecasts made late don't count. The forecast page scores wind and solar separately over full 2-day forecasts, so its numbers differ. Just for fun: no money, and your pick stays in this browser. <a href="/forecast/">See the full forecast</a>.</small></p>
 </section>
 
 <style>
@@ -74,8 +74,8 @@
     }
     // Late forecasts can't be scored, so the newest 24 scored hours may be older than today. Say so.
     const fresh = day && Date.now() - Date.parse(day.end_utc) < 12 * 3600e3;
-    document.getElementById("ci-lead")!.textContent = !day ? "Last 24 hours"
-      : `${fresh ? "Last 24 hours" : "Last 24 hours we could score"}: ${NAME[day.leader] ? `${NAME[day.leader]} is ahead` : "it's a tie"}`;
+    document.getElementById("ci-lead")!.textContent = !day ? "Last 24 scored hours"
+      : `${fresh ? "Last 24 scored hours" : "Latest 24 scored hours"}, wind and solar together: ${NAME[day.leader] ? `${NAME[day.leader]} is ahead` : "it's a tie"}`;
     document.getElementById("ci-when")!.textContent = day ? `${when(day.start_utc)} to ${when(day.end_utc)}` : "The score appears after 24 scored hours.";
     const st = document.getElementById("ci-status")!;
     const hrs = match?.wind?.hours_scored ?? 0;

@@ -55,8 +55,11 @@ def archive_ours(day: str, issue: pd.Timestamp, fcs: dict):
     p.parent.mkdir(parents=True, exist_ok=True)
     # A forecast made more than 2 hours after its issue time has seen newer weather,
     # so it would not be a fair match. It is shown, but marked late and never scored.
-    late = pd.Timestamp.now(tz="UTC") > issue + pd.Timedelta(hours=2)
-    p.write_text(json.dumps({"issued_utc": _ts(issue), "late": bool(late), **fcs}, separators=(",", ":")))
+    now = pd.Timestamp.now(tz="UTC")
+    late = now > issue + pd.Timedelta(hours=2)
+    # made_utc = when the model really ran (issued_utc is the planned 06:00 EST start).
+    p.write_text(json.dumps({"issued_utc": _ts(issue), "made_utc": _ts(now.floor("min")), "late": bool(late), **fcs},
+                            separators=(",", ":")))
 
 
 def load_archive(sub: str) -> dict[str, dict]:
@@ -203,9 +206,12 @@ def write_latest(day, issue, act, fcs, reports, late=False):
     ie_path = config.ARCHIVE / "ieso" / f"{day.isoformat()}.json"
     ie = json.loads(ie_path.read_text()) if ie_path.exists() else {}
     recent = act.loc[issue - pd.Timedelta(hours=48):]
+    ours_path = config.ARCHIVE / "ours" / f"{day.isoformat()}.json"
+    made = json.loads(ours_path.read_text()).get("made_utc") if ours_path.exists() else None
     latest = {
         "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "issued_utc": _ts(issue),
+        "made_utc": made,
         "ieso_issued_est": ie.get("issued_est"),
         "late": bool(late),
         "kinds": {},

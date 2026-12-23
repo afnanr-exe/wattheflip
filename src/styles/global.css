@@ -19,7 +19,7 @@
   --text: #171012;      /* ink = locked base dark */
   --neutral: #575a61;   /* secondary text */
   --off: #a3a6ad;       /* switched off */
-  --warn: #b0501f;      /* reduced (text-safe) */
+  --warn: #9a4316;      /* reduced (text-safe: 5.3:1 on warn-tint) */
   --warn-tint: #f6e3d6;
 
   /* energy families: fill / ink (text-safe) / tint */

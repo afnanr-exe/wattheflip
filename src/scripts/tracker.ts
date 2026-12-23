@@ -131,7 +131,7 @@ async function load() {
     }));
   if (!monthly) (document.querySelector('[data-range="years"]') as HTMLElement).hidden = true;
   addEventListener("hashchange", fromHash);
-  $("stamp").textContent = `Updated hourly · Latest: ${fmtTime(latest.last_hour_end_utc)} · Data: IESO`;
+  $("stamp").textContent = `Updates several times a day · Latest: ${fmtTime(latest.last_hour_end_utc)} · Data: IESO`;
   fromHash();
 }
 
