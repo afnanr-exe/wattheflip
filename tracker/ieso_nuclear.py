@@ -44,7 +44,9 @@ def unit_info(gen: str) -> tuple[str, int | None]:
     return gen.title(), None
 
 
-def get(url: str, retries: int = 4) -> requests.Response:
+def get(url: str, retries: int = 10) -> requests.Response:
+    """Download one file. On bad days IESO's server drops about half of all requests
+    (seen 2026-12-23), so keep trying, with waits of 3, 6, 12, then 20 seconds."""
     for i in range(retries):
         try:
             r = requests.get(url, headers=UA, timeout=60)
@@ -52,10 +54,12 @@ def get(url: str, retries: int = 4) -> requests.Response:
                 return r
             r.raise_for_status()
             return r
-        except requests.RequestException:
+        except requests.RequestException as e:
             if i == retries - 1:
                 raise
-            time.sleep(2 ** i * 3)
+            wait = min(20, 2 ** i * 3)
+            print(f"IESO download failed ({type(e).__name__}), retry {i + 1} in {wait}s: {url.rsplit('/', 1)[-1]}")
+            time.sleep(wait)
     raise RuntimeError("unreachable")
 
 
