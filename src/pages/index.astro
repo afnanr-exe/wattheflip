@@ -22,7 +22,7 @@ const groups = [
   { key: "infra", label: "Infrastructure", c: "var(--inf)" },
 ].map((g) => ({ ...g, list: data.companies.filter((x) => x.type === g.key) }));
 ---
-<Base title="Wat the flip is Ontario power all about?!" description="No more wondering where you get your power from when you flip a switch. Live Ontario power data and 2-day wind and solar forecasts, in plain English." wide>
+<Base title="Where does Ontario's power come from?" description="See how much of Ontario's electricity comes from nuclear, hydro, gas, wind and solar, with 2-day wind and solar forecasts. In plain English, from IESO data." shareTitle="Wat the flip is Ontario power all about?!" wide>
   <section class="hero">
     <!-- Afnan's own photo at full camera resolution, cropped, with its location data removed. Light mode shows it untouched. Dark mode (Afnan's call) darkens it and adds real stars in their true places (src/data/stars.svg, made by tools/stars/make_stars.py). -->
     <div class="sky">

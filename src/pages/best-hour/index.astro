@@ -3,7 +3,7 @@ import Base from "../../layouts/Base.astro";
 import prices from "../../data/prices.json";
 const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-CA", { year: "numeric", month: "long", day: "numeric" });
 ---
-<Base title="Best hour to use power" description="The cleanest and cheapest hours to use electricity in Ontario, today and tomorrow." current="tools">
+<Base title="Best time to use electricity in Ontario" description="The cheapest and cleanest 3 hours to use electricity in Ontario, today and tomorrow. Pick your price plan, then time your laundry or car charging." current="tools">
   <p class="muted crumb">Best hour <span class="badge">not yet expert reviewed</span></p>
   <h1>Best hour to use power</h1>
   <p class="lede">Running the laundry or charging a car? These are the 3 hours in a row when Ontario plans to burn the least gas, and the 3 hours that cost you the least.</p>
