@@ -18,7 +18,7 @@ function readColours() {
 addEventListener("themechange", () => { readColours(); if (latest) { render(); renderPoll(); } });
 addEventListener("comfortchange", () => { readColours(); if (latest) render(); });
 const NAMES: Record<string, string> = {
-  ours: "Our forecast", ieso: "IESO forecast",
+  ours: "My forecast", ieso: "IESO forecast",
   lightgbm: "LightGBM", regression: "Regression",
 };
 
@@ -79,7 +79,8 @@ async function load() {
     li.append(el("span", label), el("b", value));
     st.append(li);
   };
-  fact("Our guess made", fmtTime(latest.issued_utc));
+  // made_utc is when the model really ran. Older files only have the planned 6:00 AM start.
+  fact("My guess made", latest.made_utc ? fmtTime(latest.made_utc) : latest.late ? "after 8:00 AM (exact time not saved)" : fmtTime(latest.issued_utc));
   // The IESO writes its times in Eastern Standard Time all year.
   fact("IESO guess made", latest.ieso_issued_est ? fmtTime(`${latest.ieso_issued_est.replace(" ", "T").slice(0, 16)}:00-05:00`) : "not found today");
   fact("Real data last added", fmtTime(latest.generated_utc));
@@ -127,7 +128,7 @@ function renderStats(k: any) {
   const full = (mw: number) => Math.min(100, (mw / cap_mw) * 100);
 
   $("glance-pct").textContent = ours ? pct(full(ours.avg), 0) : "n/a";
-  $("glance-say").textContent = `of full power is what we expect from Ontario's ${kind} farms, on average, over the next 2 days.`
+  $("glance-say").textContent = `of full power is what I expect from Ontario's ${kind} farms, on average, over the next 2 days.`
     + (kind === "solar" ? " Nights count as zero." : "");
   // Decoration that means something: more expected wind, faster blades.
   if (ours) $("glance").style.setProperty("--spin", `${(9 - 7.5 * (full(ours.avg) / 100)).toFixed(1)}s`);
@@ -243,7 +244,7 @@ function renderMainChart(k: any) {
     series: [
       { value: (_u, v) => (v == null ? "" : fmtTime(v * 1000)) },
       { label: "Actual", stroke: C.actual, width: 2.5, value: (_u, v) => fmtMW(v) },
-      { label: "Ours", stroke: C.ours, width: 3, value: (_u, v) => fmtMW(v) },
+      { label: "Mine", stroke: C.ours, width: 3, value: (_u, v) => fmtMW(v) },
       { label: "IESO", stroke: C.ieso, width: 2.5, dash: [8, 5], value: (_u, v) => fmtMW(v) },
     ],
     hooks: {
@@ -276,7 +277,7 @@ function renderMainChart(k: any) {
   showAt(u, xs[lastIdx(actual)]);
 
   const mine = stats(k.ours_mw), theirs = stats(k.ieso_mw);
-  $("chart-words").textContent = !mine ? "" : `Over the next 2 days we expect ${fmtMW(mine.avg)} on average. `
+  $("chart-words").textContent = !mine ? "" : `This forecast covers ${fmtTime(k.times[0])} to ${fmtTime(k.times[k.times.length - 1]).replace(/\.$/, "")}. Over those 2 days I expect ${fmtMW(mine.avg)} on average. `
     + `The high is ${fmtMW(k.ours_mw[mine.hi])} (${fmtTime(k.times[mine.hi])}) and the low is ${fmtMW(k.ours_mw[mine.lo])} (${fmtTime(k.times[mine.lo])}).`
     + (theirs ? ` The IESO expects ${fmtMW(theirs.avg)} on average.` : "");
 
@@ -416,7 +417,7 @@ function renderPoll() {
   const hrs = m?.wind?.hours_scored ?? 0;
   const prog = el("div", undefined, "card");
   prog.append(el("div", "Match progress", "label"), el("div", `${hrs} / 48 h`, "big"),
-    el("div", m?.done ? "Final" : "Updates every hour from IESO data", "sub"));
+    el("div", m?.done ? "Final" : "Updates as new IESO data comes in", "sub"));
   box.append(prog);
 
   // your record over finished matches
@@ -550,10 +551,10 @@ function targetSvg(s: Shot, max: number, step: number) {
 function renderAccuracy(bt: any) {
   const box = $("acc");
   box.replaceChildren();
-  $("acc-title").textContent = `How accurate is our ${kind} forecast?`;
+  $("acc-title").textContent = `How accurate is my ${kind} forecast?`;
   const shots: Shot[] = [];
-  const closer = (a: number, b: number) => (a < b ? "We were closer." : a > b ? "The IESO was closer." : "A tie.");
-  const YEAR = "Our average miss over a full year. The IESO deletes its old forecasts, so there is no year to compare with.";
+  const closer = (a: number, b: number) => (a < b ? "My model was closer." : a > b ? "The IESO was closer." : "A tie.");
+  const YEAR = "My average miss over a full year. The IESO deletes its old forecasts, so there is no year to compare with.";
   const ex = $("acc-explain");
   if (bt?.honest) {
     // Fair test: every forecast hour used weather exactly as old as it would be live.
@@ -561,17 +562,17 @@ function renderAccuracy(bt: any) {
     if (ours != null) shots.push({ label: "Past 12 months", ours, say: YEAR });
     const v = bt.vs_ieso?.summary;
     if (v?.ours && v?.ieso) shots.push({ label: `Last ${bt.vs_ieso.days} days of the test`, ours: v.ours.mae, ieso: v.ieso.mae, say: `${closer(v.ours.mae, v.ieso.mae)} Same 48 hours, both made at 6 AM.` });
-    ex.textContent = "Fair test: we replayed every day as if live. Each forecast only used weather forecasts that were available at 6 AM that day, and a model that only learned from earlier months. Head to head with the IESO covers the last month only, because the IESO deletes its old forecasts after about 30 days."
+    ex.textContent = "Fair test: I replayed every day as if live. Each forecast only used weather forecasts that were available at 6 AM that day, and a model that only learned from earlier months. Head to head with the IESO covers the last month only, because the IESO deletes its old forecasts after about 30 days."
       + (kind === "solar" ? " Night hours (always zero) count too, which makes every number look a bit smaller." : "");
   } else if (bt?.overall_12m) {
-    ex.textContent = "Us vs the IESO is scored live only (see Call it and the full scoreboard).";
+    ex.textContent = "Me vs the IESO is scored live only (see Call it and the full scoreboard).";
     const o = bt.overall_12m;
     shots.push({ label: "Past 12 months", ours: o.ours, say: YEAR });
   }
   const live = board?.by_lead?.[kind], s = live?.all?.summary;
   if (live?.days_scored && s?.ours?.mae != null && s?.ieso?.mae != null) {
     const n = live.days_scored;
-    shots.push({ label: `Live: ${n} finished forecast${n === 1 ? "" : "s"}`, ours: s.ours.mae, ieso: s.ieso.mae,
+    shots.push({ label: `Live so far: ${n} finished 2-day forecast${n === 1 ? "" : "s"}, ${kind} only`, ours: s.ours.mae, ieso: s.ieso.mae,
       say: closer(s.ours.mae, s.ieso.mae) + (n < 10 ? " Too few so far to say who is better." : "") });
   }
   if (!shots.length) box.append(el("p", "Test results are not published yet.", "muted"));
@@ -624,13 +625,13 @@ function renderDaily(bt: any) {
   const xs = d.dates.map(daySec);
   const ieso = bt.honest ? d.ieso : [];
   const o = stats(d.ours);
-  $("daily-words").textContent = !o ? "" : `Our forecast missed by ${pct(o.avg)} of full capacity on an average day. `
-    + `Our best day was ${pct(d.ours[o.lo])} (${d.dates[o.lo]}) and our worst was ${pct(d.ours[o.hi])} (${d.dates[o.hi]}).`
+  $("daily-words").textContent = !o ? "" : `My forecast missed by ${pct(o.avg)} of full capacity on an average day. `
+    + `My best day was ${pct(d.ours[o.lo])} (${d.dates[o.lo]}) and my worst was ${pct(d.ours[o.hi])} (${d.dates[o.hi]}).`
     + (kind === "solar" ? " Daylight hours only, so these misses are bigger than the all-hours number below." : "");
   // A row per month: 365 daily rows would be no easier to read than the chart.
   const months = [...new Set<string>(d.dates.map((x: string) => x.slice(0, 7)))];
   const avg = (a: (number | null)[], m: string) => stats(d.dates.map((x: string, i: number) => (x.startsWith(m) ? a[i] : null)))?.avg;
-  fillTable($("daily-table"), ["Month", "Our miss", "IESO miss"],
+  fillTable($("daily-table"), ["Month", "My miss", "IESO miss"],
     months.reverse().map((m) => [m, pct(avg(d.ours, m)), pct(avg(ieso, m))]));
   charts.push(new uPlot({
     width: width("daily-chart"), height: narrow() ? 240 : 280,
@@ -639,7 +640,7 @@ function renderDaily(bt: any) {
     axes: dateAxes("Miss, % of capacity", (v) => `${v}%`),
     series: [
       { value: (_u, v) => (v == null ? "" : new Date(v * 1000).toLocaleDateString("en-CA", { timeZone: TZ, month: "short", day: "numeric", year: "numeric" })) },
-      { label: "Ours", stroke: C.ours, width: 3, value: (_u, v) => pct(v) },
+      { label: "Mine", stroke: C.ours, width: 3, value: (_u, v) => pct(v) },
       { label: "IESO", stroke: C.ieso, width: 2.5, dash: [8, 5], value: (_u, v) => pct(v) },
     ],
     hooks: { draw: [axisLines] },
@@ -663,7 +664,7 @@ function renderBacktest(bt: any) {
   const gap = stats(act.map((v, i) => (v == null || our[i] == null ? null : Math.abs(v - our[i]!)))), real = stats(act);
   const span = range === 7 ? "week" : range === 30 ? "month" : "year";
   $("bt-words").textContent = !gap || !real ? "" : `In the last ${span} of the test, the farms ran at ${pct(real.avg, 0)} of full capacity on average, `
-    + `anywhere from ${pct(act[real.lo], 0)} to ${pct(act[real.hi], 0)}. Our forecast was off by ${pct(gap.avg)} on average.`;
+    + `anywhere from ${pct(act[real.lo], 0)} to ${pct(act[real.hi], 0)}. My forecast was off by ${pct(gap.avg)} on average.`;
   // A row per day (Toronto), averaged.
   const iesoCut = cut(bt.honest ? h.ieso : []), days = new Map<string, number[]>();
   xs.forEach((x, i) => { const day = new Date(x * 1000).toLocaleDateString("en-CA", { timeZone: TZ }); days.set(day, [...(days.get(day) ?? []), i]); });
@@ -678,7 +679,7 @@ function renderBacktest(bt: any) {
     series: [
       { value: (_u, v) => (v == null ? "" : fmtTime(v * 1000)) },
       { label: "Actual", stroke: C.actual, width: range > 60 ? 1 : 2.5, value: (_u, v) => pct(v, 0) },
-      { label: "Ours", stroke: C.ours, width: range > 60 ? 1 : 3, value: (_u, v) => pct(v, 0) },
+      { label: "Mine", stroke: C.ours, width: range > 60 ? 1 : 3, value: (_u, v) => pct(v, 0) },
       { label: "IESO", stroke: C.ieso, width: range > 60 ? 1 : 2.5, dash: [8, 5], value: (_u, v) => pct(v, 0) },
     ],
     hooks: { draw: [axisLines] },

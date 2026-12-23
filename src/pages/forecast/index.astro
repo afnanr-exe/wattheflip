@@ -5,7 +5,7 @@ import FuelIcon from "../../components/FuelIcon.astro";
 <Base title="Ontario wind and solar forecast, next 2 days" description="How much power Ontario's wind and solar farms should make over the next 2 days, scored against the IESO's own forecast and what really happened." current="wind" energy="wind">
   <p class="muted" style="margin:0">2-day forecast <span class="badge">not yet expert reviewed</span></p>
   <h1>2-day wind and solar forecast</h1>
-  <p>We predict how much power Ontario's wind and solar farms will make over the next 2 days, then check it against what really happened.</p>
+  <p>I predict how much power Ontario's wind and solar farms will make over the next 2 days, then check it against what really happened.</p>
 
   <div class="tabs" role="group" aria-label="Choose wind or solar">
     <button class="btn" data-kind="wind" aria-pressed="true">Wind</button>
@@ -32,7 +32,7 @@ import FuelIcon from "../../components/FuelIcon.astro";
     </div>
 
     <div data-panel="past" hidden>
-      <h2 id="bt-title">Our forecast vs Actual, hour by hour</h2>
+      <h2 id="bt-title">My forecast vs Actual, hour by hour</h2>
       <div class="tabs" role="group" aria-label="Time range">
         <button class="btn" data-range="7" aria-pressed="false">Week</button>
         <button class="btn" data-range="30" aria-pressed="true">Month</button>
@@ -60,7 +60,7 @@ import FuelIcon from "../../components/FuelIcon.astro";
 
     <ul class="key" aria-label="What the lines mean">
       <li><span class="sw actual"></span><strong>Actual</strong>: what the farms really made. This is the referee.</li>
-      <li><span class="sw ours"></span><strong>Our forecast</strong>: our model's guess.</li>
+      <li><span class="sw ours"></span><strong>My forecast</strong>: my model's guess.</li>
       <li><span class="sw ieso"></span><strong>IESO forecast</strong>: the official guess from the IESO, the organization that runs Ontario's power grid.</li>
     </ul>
     <ul class="facts" id="stamp"><li>Loading forecast...</li></ul>
@@ -80,15 +80,15 @@ import FuelIcon from "../../components/FuelIcon.astro";
   <div class="targets" id="acc"></div>
   <p class="muted">"Miss" = the average gap between a guess and Actual, as a percent of the farms' full capacity. Lower is better.</p>
   <details>
-    <summary>How we test it</summary>
+    <summary>How I test it</summary>
     <p class="muted" id="acc-explain"></p>
     <p class="muted" id="acc-note"></p>
   </details>
 
   <h2>Call it</h2>
-  <p>Who will be closer to Actual over these 2 days: our model, or the IESO? Pick one. The score updates every hour.</p>
+  <p>Who will be closer to Actual over these 2 days: my model, or the IESO? Pick one. The score updates as new data comes in.</p>
   <div class="tabs" role="group" aria-label="Your pick">
-    <button class="btn" data-pick="ours" aria-pressed="false">Our forecast</button>
+    <button class="btn" data-pick="ours" aria-pressed="false">My forecast</button>
     <button class="btn" data-pick="ieso" aria-pressed="false">IESO forecast</button>
   </div>
   <div class="cards" id="match"></div>
@@ -117,7 +117,7 @@ import FuelIcon from "../../components/FuelIcon.astro";
     <summary><strong>How the forecast works</strong></summary>
   <ol>
     <li><strong>Weather in.</strong> Canada's GEM weather model forecast (through Open-Meteo) for 12 wind regions and 4 solar regions across Ontario.</li>
-    <li><strong>Physics first.</strong> Wind speed goes through a turbine power curve. Basically: no power in light wind, power grows fast as wind picks up, then levels off at full power, and turbines stop in storms. Cold, dense air pushes harder, so we adjust for air density. We also flag icing weather (near freezing and very damp), which can ice up blades. Solar is set to zero when the sun is down.</li>
+    <li><strong>Physics first.</strong> Wind speed goes through a turbine power curve. Basically: no power in light wind, power grows fast as wind picks up, then levels off at full power, and turbines stop in storms. Cold, dense air pushes harder, so I adjust for air density. I also flag icing weather (near freezing and very damp), which can ice up blades. Solar is set to zero when the sun is down.</li>
     <li><strong>Two models compete.</strong> A simple regression (a weighted sum you could write on one line) and LightGBM (basically hundreds of small if-then rules, each fixing the last one's mistakes). The one with the smaller miss in testing is shown.</li>
     <li><strong>Keep score.</strong> Every forecast is saved and scored against real IESO data. If the last 14 days get clearly worse than the test, the models retrain.</li>
   </ol>
@@ -128,9 +128,9 @@ import FuelIcon from "../../components/FuelIcon.astro";
     <summary><strong>Limits and methods</strong></summary>
   <ul>
     <li><strong>Grid-connected farms only.</strong> Rooftop and other small "embedded" solar on local wires is not included.</li>
-    <li><strong>Curtailment.</strong> Sometimes the IESO tells wind farms to turn down when there is too much power. Actual then drops below what the wind allowed. We do not model this yet, so those hours count as misses.</li>
+    <li><strong>Curtailment.</strong> Sometimes the IESO tells wind farms to turn down when there is too much power. Actual then drops below what the wind allowed. I do not model this yet, so those hours count as misses.</li>
     <li><strong>Fair test details.</strong> Forecast hours 1 to 12 use that night's weather run, hours 13 to 36 a run about a day older, and hours 37 to 48 two days older, just like live. For wind, only the turbine-height wind speeds use the older runs (they drive most of the error); other inputs use the newest run. The live scoreboard is the final word.</li>
-    <li><strong>Fair match with the IESO.</strong> Each match compares our forecast with the IESO forecast issued just before ours, over the same hours. The IESO has far more information (for example plant-level data), so beating it is hard.</li>
+    <li><strong>Fair match with the IESO.</strong> Each match compares my forecast with the IESO forecast issued just before mine, over the same hours. The IESO has far more information (for example plant-level data), so beating it is hard.</li>
     <li><strong>Times</strong> are shown in Toronto local time. IESO reports in Eastern Standard Time all year.</li>
     <li><strong>Weather regions</strong> are approximate region centres, not exact farm sites.</li>
   </ul>

@@ -14,13 +14,15 @@ const total = now.reduce((s, f) => s + f.mw, 0);
 const pc = (v: number) => (v > 0 && v < 0.01 ? "<1%" : `${Math.round(v * 100)}%`);
 const month = (m: string) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString("en-CA", { month: "long", year: "numeric" });
 const asOf = new Date(mix.last_hour_end_utc).toLocaleString("en-CA", { timeZone: "America/Toronto", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-// Industry in action: every company as a leaderboard-style row, grouped by type, with no rank numbers.
+// Industry Limelight: companies as a leaderboard-style row, grouped by type, with no rank numbers.
 const groups = [
   { key: "nuclear", label: "Nuclear", c: "var(--nuc)" },
   { key: "wind", label: "Wind", c: "var(--wind)" },
   { key: "solar", label: "Solar", c: "var(--sol)" },
   { key: "infra", label: "Infrastructure", c: "var(--inf)" },
 ].map((g) => ({ ...g, list: data.companies.filter((x) => x.type === g.key) }));
+// Home shows only companies working in Ontario (up to 6). The full list is on /companies/.
+const onHome = groups.flatMap((g) => g.list).filter((x) => /Ontario/.test(x.where)).slice(0, 6);
 ---
 <Base title="Where does Ontario's power come from?" description="See how much of Ontario's electricity comes from nuclear, hydro, gas, wind and solar, with 2-day wind and solar forecasts. In plain English, from IESO data." shareTitle="Wat the flip is Ontario power all about?!" wide>
   <section class="hero">
@@ -33,7 +35,7 @@ const groups = [
       <div class="hero-say">
         <h1>Wat the flip is Ontario power all about?! <span>No more wondering where you get your power from when you flip a switch.</span></h1>
         <div class="flip">
-          <button class="switch" id="switch" type="button" role="switch" aria-checked="true" aria-label="Light mode"><i></i></button>
+          <button class="switch" id="switch" type="button" data-on="true" aria-label="Switch to dark mode"><i></i></button>
           <p><span id="switch-say">Go on, flip it.</span> <b id="switch-mode">(DARK MODE)</b></p>
           <div class="bigmark"><LogoTT class="tt" /></div>
         </div>
@@ -54,7 +56,7 @@ const groups = [
     <h2 id="src-h">Where our power comes from</h2>
     <p class="lede">Pick a source. Read the short version, then see what it's doing.</p>
     <PowerChart share={mix.year.share} />
-    <p class="fine">Shares cover generators on the IESO grid, {month(mix.year.from)} to {month(mix.year.to)}. They leave out rooftop solar and power bought from neighbours. Biofuel and other small sources made {pc(mix.year.share.other)}. Wind and solar charts are my forecasts. The rest show what really happened.</p>
+    <p class="fine">Shares cover generators on the IESO grid, {month(mix.year.from)} to {month(mix.year.to)}. They leave out rooftop solar and power bought from neighbours. Biofuel and other small sources made {pc(mix.year.share.other)}. In the tabs, the wind and solar charts show my 2-day forecast; the others show what really happened. Counting rooftop and other local solar too, solar was about 2% of Ontario's supply in 2025 (<a href="https://oeb.ca/sites/default/files/2025-supply-mix-data-update.pdf">Ontario Energy Board</a>).</p>
   </section>
 
   <div class="wrap">
@@ -62,11 +64,11 @@ const groups = [
 
   <section class="who" aria-labelledby="who-h">
     <div class="who-head">
-      <h2 id="who-h">Industry in action</h2>
+      <h2 id="who-h">Industry Limelight: working in Ontario</h2>
       <a class="who-all" href="/companies/">See all {data.companies.length} &rsaquo;</a>
     </div>
     <ol class="board">
-      {groups.flatMap((g) => g.list).map((x) => {
+      {onHome.map((x) => {
         const g = groups.find((g) => g.key === x.type);
         return (
           <li style={`--c:${g?.c ?? "var(--off)"}`}>
@@ -77,7 +79,7 @@ const groups = [
         );
       })}
     </ol>
-    <p class="who-note">Companies in Canada doing checkable work for cleaner power and lower-carbon infrastructure. Listed by type, not ranked, and not an endorsement.</p>
+    <p class="who-note">{onHome.length} of {data.companies.length} companies on the list, each with one checkable example of cleaner power or lower-carbon building. Listed by type, not ranked, and not an endorsement.</p>
   </section>
   </div>
 </Base>
@@ -132,8 +134,8 @@ const groups = [
   .switch { width: 3.1rem; height: 4.7rem; padding: 0.5rem 0.75rem; border: 0; border-radius: 9px; background: #e4e6ea; cursor: pointer; flex: none;
             box-shadow: 0 0 0 0 transparent; transition: box-shadow 0.4s, background 0.4s; }
   .switch i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(#fff 0 50%, #c6c9d0 50% 100%); box-shadow: inset 0 0 0 1.5px #82868f; transition: transform 0.15s; }
-  .switch[aria-checked="false"] { background: #a3a6ad; }
-  .switch[aria-checked="false"] i { transform: scaleY(-1); }
+  .switch[data-on="false"] { background: #a3a6ad; }
+  .switch[data-on="false"] i { transform: scaleY(-1); }
   .switch:focus-visible { outline: 3px solid var(--text); outline-offset: 4px; }
 
   .now { background: var(--sunk); border-radius: 16px; padding: 1.5rem 1.6rem 1.3rem; }
@@ -182,7 +184,9 @@ const groups = [
   const sw = document.getElementById("switch")!, say = document.getElementById("switch-say")!;
   const lit = () => document.documentElement.dataset.theme !== "dark";
   const sync = () => {
-    sw.setAttribute("aria-checked", String(lit()));
+    sw.dataset.on = String(lit());
+    // The spoken name matches the words next to the switch.
+    sw.setAttribute("aria-label", lit() ? "Switch to dark mode" : "Switch to light mode");
     // Says what the next flip does.
     document.getElementById("switch-mode")!.textContent = lit() ? "(DARK MODE)" : "(LIGHT MODE)";
   };

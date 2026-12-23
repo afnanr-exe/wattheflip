@@ -61,17 +61,17 @@ function panel(title: string, day: any, now: number) {
     const gas = clean ? `${pct(clean.share!)} gas planned. The day's average is ${pct(avg)}.` : "";
     if (both) {
       dl.classList.add("one");
-      dl.append(answer("Cleanest and cheapest", clean, CLEAN, `${gas} Costs ${price(cheap.cents!)}.`));
+      dl.append(answer("Cleanest and cheapest", clean, CLEAN, `${gas} Electricity costs ${price(cheap.cents!)}, before delivery and tax.`));
     } else {
-      if (clean) dl.append(answer("Cleanest", clean, CLEAN, gas + (clean.cents != null && plan !== "tiered" ? ` Costs ${price(clean.cents)}.` : "")));
-      if (cheap) dl.append(answer("Cheapest", cheap, CHEAP, `${price(cheap.cents!)}.${cheap.share == null ? "" : ` ${pct(cheap.share)} gas planned.`}`));
+      if (clean) dl.append(answer("Cleanest", clean, CLEAN, gas + (clean.cents != null && plan !== "tiered" ? ` Electricity costs ${price(clean.cents)}, before delivery and tax.` : "")));
+      if (cheap) dl.append(answer("Cheapest", cheap, CHEAP, `${price(cheap.cents!)} for electricity, before delivery and tax.${cheap.share == null ? "" : ` ${pct(cheap.share)} gas planned.`}`));
       else if (plan === "tiered" && clean?.cents != null) dl.append(tieredNote(clean.cents));
     }
     box.append(dl);
   }
 
-  // Bars start at zero, so a small difference looks small.
-  const top = Math.max(...hours.map((h) => h.share), 0.1);
+  // Bars start at zero, and both days share one scale, so a cleaner day looks cleaner.
+  const top = scaleTop;
   const bars = el("div", undefined, "bars"); bars.setAttribute("aria-hidden", "true");
   for (const h of hours) {
     const b = el("i", undefined, h.start < now ? "past" : "");
@@ -94,7 +94,7 @@ function panel(title: string, day: any, now: number) {
 
   const hi = hours.reduce((a, h) => (h.share > a.share ? h : a)), lo = hours.reduce((a, h) => (h.share < a.share ? h : a));
   box.append(bars, marks, ticks,
-    el("p", `Planned share of gas, hour by hour. Highest at ${clock(hi.start)} (${pct(hi.share)}), lowest at ${clock(lo.start)} (${pct(lo.share)}).`, "cap"));
+    el("p", `Planned share of gas, hour by hour. A full-height bar is ${pct(top)}, the same scale for both days. Highest at ${clock(hi.start)} (${pct(hi.share)}), lowest at ${clock(lo.start)} (${pct(lo.share)}).`, "cap"));
 
   const det = el("details"), wrap = el("div", undefined, "table-wrap"), table = el("table"), head = el("tr");
   head.append(el("th", "Hour starting"), el("th", "Gas planned"), el("th", "Price"));
@@ -115,6 +115,8 @@ function tieredNote(c: number) {
   return d;
 }
 
+let scaleTop = 0.1;
+
 function render() {
   const now = Date.now(), today = local(now).date;
   const box = $("days"), days: any[] = data?.days ?? [];
@@ -122,11 +124,14 @@ function render() {
   const at = (d: any) => local(hourStart(d.day, 12)).date;
   const t = days.find((d) => at(d) === today), n = days.find((d) => at(d) > today);
   const out: HTMLElement[] = [];
+  // One scale for every day shown: the highest hour, rounded up to the next 10%.
+  const shares = [t, n].filter(Boolean).flatMap((d: any) => d.gas_share.filter((v: any) => v != null) as number[]);
+  scaleTop = Math.max(0.1, Math.ceil(Math.max(...shares, 0) * 10) / 10);
   if (t) out.push(panel("Today", t, now));
   if (n) out.push(panel("Tomorrow", n, now));
   else {
     const w = el("section", undefined, "day");
-    w.append(el("h2", "Tomorrow"), el("p", "Not out yet. The IESO usually publishes tomorrow's plan in the early afternoon, and it shows up here at our next update."));
+    w.append(el("h2", "Tomorrow"), el("p", "Not out yet. The IESO usually publishes tomorrow's plan in the early afternoon, and it shows up here at my next update."));
     out.push(w);
   }
   if (!t) out.unshift(Object.assign(el("section", undefined, "day"), { innerHTML: "<h2>Today</h2><p>The newest plan hasn't loaded, so there's no pick for today yet. Try again later.</p>" }));
@@ -139,13 +144,13 @@ function renderScore(p: any) {
   const m = (k: string) => done.reduce((s: number, x: any) => s + x[k], 0) / done.length;
   const wins = done.filter((x: any) => x.real < x.day_avg).length;
   const live = done.filter((x: any) => x.ahead).length;
-  $("score").textContent = `Our cleanest pick had less gas than the day's average on ${wins} of ${done.length} days. `
+  $("score").textContent = `My cleanest pick had less gas than the day's average on ${wins} of ${done.length} days. `
     + `The picks averaged ${pct1(m("real"))} gas, next to ${pct1(m("day_avg"))} for the whole day and ${pct1(m("best"))} for a perfect pick. `
     + (live ? `${live} of those picks ${live === 1 ? "was" : "were"} made live. The rest are` : "So far these are all")
     + " replays of past days, using only the plan published the day before.";
-  $("bias").textContent = `Plans change. In our picked hours, the plan said ${pct1(m("planned"))} gas on average, and ${pct1(m("real"))} is what really ran.`;
+  $("bias").textContent = `Plans change. In my picked hours, the plan said ${pct1(m("planned"))} gas on average, and ${pct1(m("real"))} is what really ran.`;
   const t = $("picks"), head = el("tr");
-  ["Day", "Our pick", "Gas in our pick", "Day's average", "Result"].forEach((h) => head.append(el("th", h)));
+  ["Day", "My pick", "Gas in my pick", "Day's average", "Result"].forEach((h) => head.append(el("th", h)));
   t.replaceChildren(head, ...done.slice(-14).reverse().map((x: any) => {
     const from = hourStart(x.day, x.start), tr = el("tr");
     tr.append(el("td", new Date(from).toLocaleDateString("en-CA", { timeZone: TZ, month: "short", day: "numeric" }) + (x.ahead ? "" : " (replay)")),
