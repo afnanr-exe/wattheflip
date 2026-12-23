@@ -11,8 +11,25 @@ import "@fontsource/atkinson-hyperlegible/700.css";
 import "../styles/global.css";
 import LogoTT from "../components/LogoTT.astro";
 
-interface Props { title: string; description: string; current?: string; energy?: "nuclear" | "wind" | "solar" | "hydro"; wide?: boolean }
-const { title, description, current, energy, wide } = Astro.props;
+interface Props { title: string; description: string; current?: string; energy?: "nuclear" | "wind" | "solar" | "hydro"; wide?: boolean; shareTitle?: string; noindex?: boolean }
+const { title, description, current, energy, wide, shareTitle = title, noindex } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const shareImage = new URL("/brand/share.jpg", Astro.site).href;
+// Tells search engines the site's name and who made it. Sits on the home page, where Google looks for it.
+const siteData = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "WATTheFlip",
+  alternateName: ["Watt the Flip", "wattheflip.ca"],
+  url: new URL("/", Astro.site).href,
+  inLanguage: "en-CA",
+  author: {
+    "@type": "Person",
+    name: "Afnan Rahman",
+    url: new URL("/about/", Astro.site).href,
+    sameAs: ["https://www.linkedin.com/in/afnanrah/", "https://github.com/afnanr-exe", "https://afnanr-exe.github.io/"],
+  },
+};
 // wide = full-width page with its own live numbers (home), so the small live strip is left out.
 // Main tabs (Afnan, Dec 21). The tracker and forecast pages light up "Trackers" and "Tools".
 const tabs = [
@@ -33,7 +50,23 @@ const isCur = (t: { keys: string[] }) => (current && t.keys.includes(current) ? 
   <meta name="description" content={description} />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="icon" href="/brand/logo.png" type="image/png" sizes="64x64" />
-  <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+  {noindex ? <meta name="robots" content="noindex" /> : <Fragment>
+    <link rel="canonical" href={canonical} />
+    <meta name="robots" content="max-image-preview:large" />
+  </Fragment>}
+  {/* The card people see when a link is shared. */}
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="WATTheFlip" />
+  <meta property="og:locale" content="en_CA" />
+  <meta property="og:title" content={shareTitle} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={canonical} />
+  <meta property="og:image" content={shareImage} />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="WATTheFlip: Wat the flip is Ontario power all about?!" />
+  <meta name="twitter:card" content="summary_large_image" />
+  {Astro.url.pathname === "/" && <script is:inline type="application/ld+json" set:html={JSON.stringify(siteData)} />}
   <script is:inline>
     // Set the theme before the page paints, so there is no flash. Saved in this browser only.
     // First visit: follow the device. After that: whatever the visitor last picked.
