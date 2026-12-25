@@ -466,7 +466,10 @@
 "start": 5,
 "planned": 0.013,
 "schedule_est": "2026-12-23T13:54:27",
-"ahead": true
+"ahead": true,
+"real": 0.0445,
+"day_avg": 0.0587,
+"best": 0.042
 },
 {
 "day": "2026-12-25",
