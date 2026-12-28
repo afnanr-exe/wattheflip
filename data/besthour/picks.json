@@ -507,6 +507,13 @@
 "planned": 0.1561,
 "schedule_est": "2026-12-27T13:53:38",
 "ahead": true
+},
+{
+"day": "2026-12-29",
+"start": 3,
+"planned": 0.126,
+"schedule_est": "2026-12-28T13:54:27",
+"ahead": true
 }
 ]
 }
