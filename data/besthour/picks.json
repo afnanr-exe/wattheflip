@@ -536,7 +536,10 @@
 "start": 21,
 "planned": 0.1811,
 "schedule_est": "2026-12-30T13:54:10",
-"ahead": true
+"ahead": true,
+"real": 0.2605,
+"day_avg": 0.2694,
+"best": 0.2305
 },
 {
 "day": "2027-01-01",
